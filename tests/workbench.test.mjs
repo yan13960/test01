@@ -29,3 +29,15 @@ test("原型提供任务创建、导航和小屏适配", () => {
   assert.match(app, /function navigate\(view\)/);
   assert.match(css, /@media\(max-width:680px\)/);
 });
+test("演示任务会在本机持久保存，且用户输入经过 HTML 转义", () => {
+  assert.match(app, /localStorage\.setItem\(STORAGE_KEY/);
+  assert.match(app, /escapeHtml\(title\)/);
+  assert.match(app, /savedState\.tasks = tasks/);
+});
+
+test("日程、计划、记录、资料和协作入口可录入演示内容", () => {
+  for (const kind of ["日程", "计划", "记录", "资料", "评论"]) {
+    assert.ok(app.includes(`data-entry="${kind}"`), `缺少${kind}录入入口`);
+  }
+  assert.match(app, /savedState\.entries\.unshift/);
+});

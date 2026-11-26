@@ -5,6 +5,8 @@ const tasks = [
   { id: "T-2352", title: "整理周度项目风险清单", project: "运营协同", owner: "赵敏", due: "11月28日", priority: "低", state: "待开始" },
 ];
 
+if (Array.isArray(savedState.tasks)) tasks.splice(0, tasks.length, ...savedState.tasks);
+
 const deliveries = [
   { name: "新能源电驱产线升级", code: "交付单 · DL-2026-084", progress: 78, due: "11月29日", tone: "" },
   { name: "精密装配线二期", code: "交付单 · DL-2026-079", progress: 56, due: "12月03日", tone: "" },
@@ -56,6 +58,21 @@ const genericViews = {
 
 let currentView = "home";
 let toastTimer;
+const STORAGE_KEY = "weaving-workbench-v1";
+let savedState = loadState();
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+
+function persist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); }
+  catch { showToast("浏览器存储不可用，本次改动仅在当前页面有效"); }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
 
 function icon(name) {
   const icons = { inbox: "▣", calendar: "▦", note: "▤", flag: "⚑", bolt: "↗", check: "✓", plus: "+", arrow: "→", clock: "◷" };
@@ -112,7 +129,7 @@ function statusClass(value) {
 }
 
 function genericTable(view) {
-  const data = records[view.key] || [];
+  const data = view.key === "tasks" ? tasks.map((task) => ({ columns: [task.id, task.title, task.project, task.owner, task.due, task.priority, task.state] })) : records[view.key] || [];
   const rows = data.map((row) => `<tr>${row.columns.map((value, i) => `<td>${i === row.columns.length - 1 ? `<span class="state-badge ${statusClass(value)}">${value}</span>` : value}</td>`).join("")}</tr>`).join("");
   return `<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>${viewMeta[currentView][1]}列表</h2><small>共 ${data.length} 项演示数据</small></div><button class="button button-quiet export-button">导出列表</button></div><div class="view-filters">${view.filters.map((filter, i) => `<button class="filter-chip ${i === 0 ? "selected" : ""}">${filter}</button>`).join("")}<button class="filter-chip">负责人　⌄</button><button class="filter-chip">更多筛选 ＋</button></div><div class="table-scroll"><table class="generic-table"><thead><tr>${view.headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div class="panel-note">显示全部 ${data.length} 项　·　演示数据支持页面交互，不会保存到服务器</div></section>`;
 }
@@ -129,11 +146,11 @@ function secondaryView() {
   if (currentView === "projects") return `${pageHeading(title, viewMeta[currentView][2])}${intro}${projectsView()}`;
   if (currentView === "settings") return `${pageHeading(title, viewMeta[currentView][2], false)}${intro}<section class="panel"><div class="panel-head"><div class="panel-title"><h2>外部系统连接规划</h2><small>数据边界与接入状态</small></div><span class="status-pill status-planned">尚未接入</span></div><div class="integration-detail"><div class="integration-row"><span><strong>ERP 系统</strong><br/>订单、物料与库存等经营数据</span><span class="integration-status">待评估接口</span></div><div class="integration-row"><span><strong>MES 系统</strong><br/>生产工单、进度与质量相关数据</span><span class="integration-status">待评估接口</span></div><div class="integration-row"><span><strong>接入原则</strong><br/>明确权威来源、同步方向、业务主键和异常处理</span><span class="integration-status">方案规划中</span></div></div><div class="panel-note">具体系统厂商、接口能力和数据口径待工厂调研确认。</div></section>`;
   const helperContent = {
-    calendar: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>本周日程</h2><small>2026年11月23日 — 11月29日</small></div><button class="button button-quiet">＋ 新建日程</button></div><div class="activity-list">${["周一 · 09:30　项目周例会", "周二 · 14:00　质量问题评审", "周四 · 10:00　交付风险协调会", "周四 · 14:30　电控柜检验评审", "周五 · 16:00　周计划回顾"].map((item, i) => `<div class="activity-row"><span class="activity-icon">${i + 1}</span><div class="activity-copy"><strong>${item}</strong><small>华东制造中心 · 相关人员已邀请</small></div><span class="activity-time">${i === 2 ? "今天" : "本周"}</span></div>`).join("")}</div></section>`,
-    plans: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>本周工作计划</h2><small>11月23日 — 11月29日</small></div><button class="button button-quiet">编辑计划</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">✓</span><div class="activity-copy"><strong>完成新能源电驱产线交付准备</strong><small>已完成 3 / 4 项 · 剩余：出厂检验确认</small></div><span class="state-badge doing">进行中</span></div><div class="activity-row"><span class="activity-icon">2</span><div class="activity-copy"><strong>闭环本周质量整改问题</strong><small>已关闭 2 / 3 项 · 责任人：质量团队</small></div><span class="state-badge waiting">进行中</span></div><div class="activity-row"><span class="activity-icon">3</span><div class="activity-copy"><strong>完成项目周报与风险同步</strong><small>计划于 11月27日 完成</small></div><span class="state-badge waiting">待开始</span></div></div></section>`,
-    records: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近工作记录</h2><small>本周更新</small></div><button class="button button-quiet">＋ 新建记录</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">▤</span><div class="activity-copy"><strong>交付准备事项与客户时间确认</strong><small>今天 09:42 · 关联 新能源电驱产线升级</small></div></div><div class="activity-row"><span class="activity-icon">▤</span><div class="activity-copy"><strong>完成供应商到货信息核对</strong><small>昨天 16:20 · 关联 精密装配线二期</small></div></div></div></section>`,
-    documents: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>常用资料</h2><small>按业务事项整理</small></div><button class="button button-quiet">＋ 上传资料</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>设备出厂验收清单.xlsx</strong><small>新能源电驱产线升级 · 更新于今天</small></div><span class="activity-time">项目资料</span></div><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>质量整改记录模板.docx</strong><small>质量管理 · 更新于11月24日</small></div><span class="activity-time">常用模板</span></div><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>客户现场交付计划.pdf</strong><small>智能仓储改造 · 更新于11月22日</small></div><span class="activity-time">交付资料</span></div></div></section>`,
-    collaboration: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近协作动态</h2><small>与业务事项关联</small></div><button class="button button-quiet">查看全部动态</button></div><div class="activity-list"><div class="activity-row"><span class="tiny-avatar">陈</span><div class="activity-copy"><strong>陈工</strong>：设备到货时间已和供应商确认，预计明天下午入厂。<small>精密装配线二期 · 任务 T-2376</small></div><span class="activity-time">10分钟前</span></div><div class="activity-row"><span class="tiny-avatar">王</span><div class="activity-copy"><strong>王晓</strong>：整改记录已上传，请质量同事安排复验。<small>Q-2026-109 · 智能仓储改造</small></div><span class="activity-time">32分钟前</span></div></div></section>`,
+    calendar: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>本周日程</h2><small>2026年11月23日 — 11月29日</small></div><button class="button button-quiet helper-action" data-entry="日程">＋ 新建日程</button></div><div class="activity-list">${["周一 · 09:30　项目周例会", "周二 · 14:00　质量问题评审", "周四 · 10:00　交付风险协调会", "周四 · 14:30　电控柜检验评审", "周五 · 16:00　周计划回顾"].map((item, i) => `<div class="activity-row"><span class="activity-icon">${i + 1}</span><div class="activity-copy"><strong>${item}</strong><small>华东制造中心 · 相关人员已邀请</small></div><span class="activity-time">${i === 2 ? "今天" : "本周"}</span></div>`).join("")}</div></section>`,
+    plans: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>本周工作计划</h2><small>11月23日 — 11月29日</small></div><button class="button button-quiet helper-action" data-entry="计划">＋ 新建计划</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">✓</span><div class="activity-copy"><strong>完成新能源电驱产线交付准备</strong><small>已完成 3 / 4 项 · 剩余：出厂检验确认</small></div><span class="state-badge doing">进行中</span></div><div class="activity-row"><span class="activity-icon">2</span><div class="activity-copy"><strong>闭环本周质量整改问题</strong><small>已关闭 2 / 3 项 · 责任人：质量团队</small></div><span class="state-badge waiting">进行中</span></div><div class="activity-row"><span class="activity-icon">3</span><div class="activity-copy"><strong>完成项目周报与风险同步</strong><small>计划于 11月27日 完成</small></div><span class="state-badge waiting">待开始</span></div></div></section>`,
+    records: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近工作记录</h2><small>本周更新</small></div><button class="button button-quiet helper-action" data-entry="记录">＋ 新建记录</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">▤</span><div class="activity-copy"><strong>交付准备事项与客户时间确认</strong><small>今天 09:42 · 关联 新能源电驱产线升级</small></div></div><div class="activity-row"><span class="activity-icon">▤</span><div class="activity-copy"><strong>完成供应商到货信息核对</strong><small>昨天 16:20 · 关联 精密装配线二期</small></div></div></div></section>`,
+    documents: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>常用资料</h2><small>按业务事项整理</small></div><button class="button button-quiet helper-action" data-entry="资料">＋ 添加资料</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>设备出厂验收清单.xlsx</strong><small>新能源电驱产线升级 · 更新于今天</small></div><span class="activity-time">项目资料</span></div><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>质量整改记录模板.docx</strong><small>质量管理 · 更新于11月24日</small></div><span class="activity-time">常用模板</span></div><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>客户现场交付计划.pdf</strong><small>智能仓储改造 · 更新于11月22日</small></div><span class="activity-time">交付资料</span></div></div></section>`,
+    collaboration: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近协作动态</h2><small>与业务事项关联</small></div><button class="button button-quiet helper-action" data-entry="评论">＋ 添加评论</button></div><div class="activity-list"><div class="activity-row"><span class="tiny-avatar">陈</span><div class="activity-copy"><strong>陈工</strong>：设备到货时间已和供应商确认，预计明天下午入厂。<small>精密装配线二期 · 任务 T-2376</small></div><span class="activity-time">10分钟前</span></div><div class="activity-row"><span class="tiny-avatar">王</span><div class="activity-copy"><strong>王晓</strong>：整改记录已上传，请质量同事安排复验。<small>Q-2026-109 · 智能仓储改造</small></div><span class="activity-time">32分钟前</span></div></div></section>`,
     tools: `<div class="project-grid"><article class="project-card"><span class="view-kicker">常用模板</span><h3>交付计划模板</h3><p>快速建立项目交付节点和责任分工</p><button class="text-link">打开模板 →</button></article><article class="project-card"><span class="view-kicker">常用模板</span><h3>质量整改记录</h3><p>记录问题原因、整改过程和复验结果</p><button class="text-link">打开模板 →</button></article><article class="project-card"><span class="view-kicker">报表工具</span><h3>项目周报</h3><p>汇总项目进度、交付状态和风险事项</p><button class="text-link">生成周报 →</button></article></div>`,
   };
   return `${pageHeading(title, viewMeta[currentView][2])}${intro}${helperContent[currentView] || ""}`;
@@ -169,6 +186,20 @@ function bindPageActions() {
   }));
   document.querySelectorAll(".export-button").forEach((button) => button.addEventListener("click", () => showToast("演示原型暂不导出文件")));
   document.querySelectorAll("[data-task-id]").forEach((row) => row.addEventListener("click", () => showToast(`打开任务 ${row.dataset.taskId}`)));
+  document.querySelectorAll(".helper-action").forEach((button) => button.addEventListener("click", () => openEntryDialog(button.dataset.entry)));
+  document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => showToast(`已打开${button.dataset.template}模板`)));
+}
+
+function openEntryDialog(kind) {
+  const labels = { 日程: "日程标题", 计划: "计划目标", 记录: "记录内容", 资料: "资料名称", 评论: "评论内容" };
+  const label = labels[kind] || "内容";
+  const content = prompt(`请输入${label}`);
+  if (!content?.trim()) return;
+  const entry = { kind, content: content.trim(), at: new Date().toLocaleString("zh-CN") };
+  savedState.entries ||= [];
+  savedState.entries.unshift(entry);
+  persist();
+  showToast(`${kind}已保存到本机演示数据`);
 }
 
 function navigate(view) {
@@ -201,7 +232,9 @@ document.getElementById("taskForm").addEventListener("submit", (event) => {
   const formData = new FormData(event.currentTarget);
   const title = String(formData.get("title")).trim();
   if (!title) return;
-  tasks.unshift({ id: `T-${2382 + tasks.length}`, title, project: String(formData.get("project")), owner: String(formData.get("owner")), due: String(formData.get("due")) || "待安排", priority: "中", state: "待开始" });
+  tasks.unshift({ id: `T-${2382 + tasks.length}`, title: escapeHtml(title), project: escapeHtml(String(formData.get("project"))), owner: escapeHtml(String(formData.get("owner"))), due: escapeHtml(String(formData.get("due")) || "待安排"), priority: "中", state: "待开始" });
+  savedState.tasks = tasks;
+  persist();
   document.getElementById("taskDialog").close();
   event.currentTarget.reset();
   navigate("tasks");
