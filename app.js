@@ -1,3 +1,9 @@
+const STORAGE_KEY = "weaving-workbench-v1";
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+let savedState = loadState();
+
 const tasks = [
   { id: "T-2381", title: "确认电控柜出厂检验计划", project: "新能源电驱产线升级", owner: "林晓敏", due: "今天 16:00", priority: "高", state: "进行中" },
   { id: "T-2376", title: "更新二期设备到货清单", project: "精密装配线二期", owner: "陈工", due: "今天 17:30", priority: "中", state: "待开始" },
@@ -48,6 +54,8 @@ const records = {
     { columns: ["PRJ-018", "智能仓储改造", "现场验收", "91%", "11月27日", "风险关注"] },
   ],
 };
+if (Array.isArray(savedState.quality)) records.quality = savedState.quality;
+if (Array.isArray(savedState.delivery)) records.delivery = savedState.delivery;
 
 const genericViews = {
   tasks: { headers: ["编号", "任务名称", "关联项目", "负责人", "截止时间", "优先级", "状态"], key: "tasks", filters: ["全部任务", "我的任务", "待开始", "进行中"] },
@@ -58,13 +66,6 @@ const genericViews = {
 
 let currentView = "home";
 let toastTimer;
-const STORAGE_KEY = "weaving-workbench-v1";
-let savedState = loadState();
-
-function loadState() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
-}
-
 function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); }
   catch { showToast("浏览器存储不可用，本次改动仅在当前页面有效"); }
@@ -80,7 +81,7 @@ function icon(name) {
 }
 
 function taskRows(items = tasks) {
-  return items.map((task) => `<tr data-task-id="${task.id}"><td class="task-name-cell"><strong>${task.title}</strong><small>${task.id} · ${task.project}</small></td><td><span class="owner-cell"><span class="tiny-avatar">${task.owner.slice(0, 1)}</span>${task.owner}</span></td><td>${task.due}</td><td><span class="priority ${task.priority === "高" ? "high" : task.priority === "中" ? "medium" : "low"}">${task.priority}优先级</span></td><td><span class="state-badge ${task.state === "进行中" ? "doing" : "waiting"}">${task.state}</span></td></tr>`).join("");
+  return items.map((task) => `<tr data-task-id="${escapeHtml(task.id)}"><td class="task-name-cell"><strong>${escapeHtml(task.title)}</strong><small>${escapeHtml(task.id)} · ${escapeHtml(task.project)}</small></td><td><span class="owner-cell"><span class="tiny-avatar">${escapeHtml(task.owner.slice(0, 1))}</span>${escapeHtml(task.owner)}</span></td><td>${escapeHtml(task.due)}</td><td><span class="priority ${task.priority === "高" ? "high" : task.priority === "中" ? "medium" : "low"}">${escapeHtml(task.priority)}优先级</span></td><td><span class="state-badge ${task.state === "进行中" ? "doing" : task.state === "已完成" ? "done" : "waiting"}">${escapeHtml(task.state)}</span></td></tr>`).join("");
 }
 
 function deliveryItems() {
@@ -130,8 +131,8 @@ function statusClass(value) {
 
 function genericTable(view) {
   const data = view.key === "tasks" ? tasks.map((task) => ({ columns: [task.id, task.title, task.project, task.owner, task.due, task.priority, task.state] })) : records[view.key] || [];
-  const rows = data.map((row) => `<tr>${row.columns.map((value, i) => `<td>${i === row.columns.length - 1 ? `<span class="state-badge ${statusClass(value)}">${value}</span>` : value}</td>`).join("")}</tr>`).join("");
-  return `<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>${viewMeta[currentView][1]}列表</h2><small>共 ${data.length} 项演示数据</small></div><button class="button button-quiet export-button">导出列表</button></div><div class="view-filters">${view.filters.map((filter, i) => `<button class="filter-chip ${i === 0 ? "selected" : ""}">${filter}</button>`).join("")}<button class="filter-chip">负责人　⌄</button><button class="filter-chip">更多筛选 ＋</button></div><div class="table-scroll"><table class="generic-table"><thead><tr>${view.headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div class="panel-note">显示全部 ${data.length} 项　·　演示数据支持页面交互，不会保存到服务器</div></section>`;
+  const rows = data.map((row) => `<tr>${row.columns.map((value, i) => `<td>${i === row.columns.length - 1 ? `<span class="state-badge ${statusClass(value)}">${escapeHtml(value)}</span>${["tasks", "quality", "delivery"].includes(view.key) ? `<button class="row-action" data-row-action="${view.key}" data-row-id="${escapeHtml(row.columns[0])}">${view.key === "tasks" ? "更新状态" : view.key === "quality" ? "推进闭环" : "更新进度"}</button>` : ""}` : escapeHtml(value)}</td>`).join("")}</tr>`).join("");
+  return `<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>${viewMeta[currentView][1]}列表</h2><small>共 ${data.length} 项演示数据</small></div><button class="button button-quiet export-button">导出列表</button></div><div class="view-filters">${view.filters.map((filter, i) => `<button class="filter-chip ${i === 0 ? "selected" : ""}" data-filter="${i === 0 ? "all" : escapeHtml(filter)}">${escapeHtml(filter)}</button>`).join("")}<button class="filter-chip">负责人　⌄</button><button class="filter-chip">更多筛选 ＋</button></div><div class="table-scroll"><table class="generic-table"><thead><tr>${view.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div class="panel-note">显示全部 ${data.length} 项　·　演示数据会保存在当前浏览器</div></section>`;
 }
 
 function projectsView() {
@@ -153,7 +154,11 @@ function secondaryView() {
     collaboration: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近协作动态</h2><small>与业务事项关联</small></div><button class="button button-quiet helper-action" data-entry="评论">＋ 添加评论</button></div><div class="activity-list"><div class="activity-row"><span class="tiny-avatar">陈</span><div class="activity-copy"><strong>陈工</strong>：设备到货时间已和供应商确认，预计明天下午入厂。<small>精密装配线二期 · 任务 T-2376</small></div><span class="activity-time">10分钟前</span></div><div class="activity-row"><span class="tiny-avatar">王</span><div class="activity-copy"><strong>王晓</strong>：整改记录已上传，请质量同事安排复验。<small>Q-2026-109 · 智能仓储改造</small></div><span class="activity-time">32分钟前</span></div></div></section>`,
     tools: `<div class="project-grid"><article class="project-card"><span class="view-kicker">常用模板</span><h3>交付计划模板</h3><p>快速建立项目交付节点和责任分工</p><button class="text-link">打开模板 →</button></article><article class="project-card"><span class="view-kicker">常用模板</span><h3>质量整改记录</h3><p>记录问题原因、整改过程和复验结果</p><button class="text-link">打开模板 →</button></article><article class="project-card"><span class="view-kicker">报表工具</span><h3>项目周报</h3><p>汇总项目进度、交付状态和风险事项</p><button class="text-link">生成周报 →</button></article></div>`,
   };
-  return `${pageHeading(title, viewMeta[currentView][2])}${intro}${helperContent[currentView] || ""}`;
+  const entryKinds = { calendar: "日程", plans: "计划", records: "记录", documents: "资料", collaboration: "评论" };
+  const kind = entryKinds[currentView];
+  const userEntries = kind ? (savedState.entries || []).filter((entry) => entry.kind === kind) : [];
+  const entryPanel = userEntries.length ? `<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>本机保存的${kind}</h2><small>${userEntries.length} 条</small></div></div><div class="activity-list">${userEntries.map((entry) => `<div class="activity-row"><span class="activity-icon">＋</span><div class="activity-copy"><strong>${escapeHtml(entry.content)}</strong><small>${escapeHtml(entry.at)}</small></div></div>`).join("")}</div></section>` : "";
+  return `${pageHeading(title, viewMeta[currentView][2])}${intro}${helperContent[currentView] || ""}${entryPanel}`;
 }
 
 function render() {
@@ -186,6 +191,43 @@ function bindPageActions() {
   }));
   document.querySelectorAll(".export-button").forEach((button) => button.addEventListener("click", () => showToast("演示原型暂不导出文件")));
   document.querySelectorAll("[data-task-id]").forEach((row) => row.addEventListener("click", () => showToast(`打开任务 ${row.dataset.taskId}`)));
+  document.querySelectorAll("[data-row-action]").forEach((button) => button.addEventListener("click", () => {
+    if (button.dataset.rowAction === "tasks") {
+      const task = tasks.find((item) => item.id === button.dataset.rowId);
+      if (task) task.state = task.state === "待开始" ? "进行中" : task.state === "进行中" ? "已完成" : "待开始";
+      savedState.tasks = tasks;
+      showToast(`任务 ${button.dataset.rowId} 状态已更新`);
+    } else if (button.dataset.rowAction === "quality") {
+      const issue = records.quality.find((item) => item.columns[0] === button.dataset.rowId);
+      if (issue) {
+        const transitions = { "待处理": "整改中", "整改中": "待复验", "待复验": "已关闭", "已关闭": "待处理" };
+        issue.columns[5] = transitions[issue.columns[5]] || "整改中";
+        savedState.quality = records.quality;
+        showToast(`质量问题 ${button.dataset.rowId} 已推进到${issue.columns[5]}`);
+      }
+    } else {
+      const delivery = records.delivery.find((item) => item.columns[0] === button.dataset.rowId);
+      if (delivery) {
+        const progress = Math.min(100, Number.parseInt(delivery.columns[3], 10) + 10);
+        delivery.columns[3] = `${progress}%`;
+        delivery.columns[5] = progress === 100 ? "已交付" : progress >= 90 ? "关注风险" : "正常推进";
+        savedState.delivery = records.delivery;
+        showToast(`交付 ${button.dataset.rowId} 进度更新为 ${progress}%`);
+      }
+    }
+    persist();
+    render();
+  }));
+  document.querySelectorAll(".filter-chip[data-filter]").forEach((chip) => chip.addEventListener("click", () => {
+    document.querySelectorAll(".filter-chip[data-filter]").forEach((item) => item.classList.toggle("selected", item === chip));
+    const filter = chip.dataset.filter;
+    const tableRows = document.querySelectorAll(".generic-table tbody tr");
+    tableRows.forEach((row) => {
+      const text = row.textContent;
+      const normalized = filter === "我的任务" || filter === "我负责的" ? "林晓敏" : filter === "风险关注" ? "关注风险" : filter;
+      row.hidden = filter !== "all" && !text.includes(normalized);
+    });
+  }));
   document.querySelectorAll(".helper-action").forEach((button) => button.addEventListener("click", () => openEntryDialog(button.dataset.entry)));
   document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => showToast(`已打开${button.dataset.template}模板`)));
 }
@@ -232,7 +274,7 @@ document.getElementById("taskForm").addEventListener("submit", (event) => {
   const formData = new FormData(event.currentTarget);
   const title = String(formData.get("title")).trim();
   if (!title) return;
-  tasks.unshift({ id: `T-${2382 + tasks.length}`, title: escapeHtml(title), project: escapeHtml(String(formData.get("project"))), owner: escapeHtml(String(formData.get("owner"))), due: escapeHtml(String(formData.get("due")) || "待安排"), priority: "中", state: "待开始" });
+  tasks.unshift({ id: `T-${2382 + tasks.length}`, title, project: String(formData.get("project")), owner: String(formData.get("owner")), due: String(formData.get("due")) || "待安排", priority: "中", state: "待开始" });
   savedState.tasks = tasks;
   persist();
   document.getElementById("taskDialog").close();

@@ -31,7 +31,7 @@ test("原型提供任务创建、导航和小屏适配", () => {
 });
 test("演示任务会在本机持久保存，且用户输入经过 HTML 转义", () => {
   assert.match(app, /localStorage\.setItem\(STORAGE_KEY/);
-  assert.match(app, /escapeHtml\(title\)/);
+  assert.match(app, /escapeHtml\(task\.title\)/);
   assert.match(app, /savedState\.tasks = tasks/);
 });
 
@@ -40,4 +40,13 @@ test("日程、计划、记录、资料和协作入口可录入演示内容", ()
     assert.ok(app.includes(`data-entry="${kind}"`), `缺少${kind}录入入口`);
   }
   assert.match(app, /savedState\.entries\.unshift/);
+});
+
+test("新增演示内容会显示在对应页面，且业务列表支持状态流转", () => {
+  assert.match(app, /本机保存的\$\{kind\}/);
+  assert.match(app, /推进到\$\{issue\.columns\[5\]\}/);
+  assert.match(app, /已完成/);
+  assert.match(app, /data-filter=/);
+  assert.match(app, /row\.hidden = filter !== "all"/);
+  assert.match(app, /savedState\.delivery = records\.delivery/);
 });
