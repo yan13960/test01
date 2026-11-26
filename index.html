@@ -9,7 +9,7 @@
     <script src="app.js" defer></script>
   </head>
   <body>
-    <div class="app-shell">
+    <div class="app-shell" hidden>
       <aside class="sidebar" id="sidebar">
         <a class="brand" href="#home" aria-label="织造云首页">
           <span class="brand-mark">织</span>
@@ -55,14 +55,5 @@
       </main>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <dialog class="task-dialog" id="taskDialog">
-      <form id="taskForm" method="dialog">
-        <div class="dialog-heading"><div><span class="eyebrow">快速创建</span><h2>新建任务</h2></div><button class="dialog-close" value="cancel" aria-label="关闭">×</button></div>
-        <label class="field-label">任务名称<input name="title" required placeholder="例如：确认电控柜出厂检验" /></label>
-        <div class="field-row"><label class="field-label">负责人<select name="owner"><option>林晓敏</option><option>陈工</option><option>王晓</option><option>赵敏</option></select></label><label class="field-label">截止日期<input type="date" name="due" required /></label></div>
-        <label class="field-label">关联项目<select name="project"><option>新能源电驱产线升级</option><option>智能仓储改造</option><option>精密装配线二期</option><option>暂不关联</option></select></label>
-        <div class="dialog-actions"><button class="button button-quiet" value="cancel">取消</button><button class="button button-primary" id="submitTask" value="default">创建任务</button></div>
-      </form>
-    </dialog>
   </body>
 </html>

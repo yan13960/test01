@@ -1,286 +1,228 @@
-const STORAGE_KEY = "weaving-workbench-v1";
-function loadState() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
-}
-let savedState = loadState();
-
-const tasks = [
-  { id: "T-2381", title: "确认电控柜出厂检验计划", project: "新能源电驱产线升级", owner: "林晓敏", due: "今天 16:00", priority: "高", state: "进行中" },
-  { id: "T-2376", title: "更新二期设备到货清单", project: "精密装配线二期", owner: "陈工", due: "今天 17:30", priority: "中", state: "待开始" },
-  { id: "T-2368", title: "复核客户现场验收资料", project: "智能仓储改造", owner: "王晓", due: "明天 12:00", priority: "高", state: "进行中" },
-  { id: "T-2352", title: "整理周度项目风险清单", project: "运营协同", owner: "赵敏", due: "11月28日", priority: "低", state: "待开始" },
-];
-
-if (Array.isArray(savedState.tasks)) tasks.splice(0, tasks.length, ...savedState.tasks);
-
-const deliveries = [
-  { name: "新能源电驱产线升级", code: "交付单 · DL-2026-084", progress: 78, due: "11月29日", tone: "" },
-  { name: "精密装配线二期", code: "交付单 · DL-2026-079", progress: 56, due: "12月03日", tone: "" },
-  { name: "智能仓储改造", code: "交付单 · DL-2026-071", progress: 91, due: "11月27日", tone: "late" },
-];
-
-const viewMeta = {
-  home: ["日常工作", "早上好，林晓敏", "今天有 8 项待办，其中 2 项需要优先处理。以下是工作进展概览。"],
-  tasks: ["任务管理", "任务管理", "集中跟进个人与团队任务，及时识别优先事项和临期风险。"],
-  calendar: ["日程安排", "日程安排", "查看会议、任务和项目关键节点，合理安排团队时间。"],
-  plans: ["工作计划", "工作计划", "把阶段目标拆解为可跟踪的周计划，并持续查看完成情况。"],
-  projects: ["项目进度", "项目进度", "跟踪项目里程碑、整体进度和跨部门风险。"],
-  delivery: ["交付管理", "交付管理", "围绕交付计划和关键节点协同推进，提前发现延期风险。"],
-  quality: ["质量管理", "质量管理", "跟踪质量问题从发现、整改到复验关闭的完整过程。"],
-  records: ["日常记录", "日常记录", "沉淀工作日志和问题处理记录，并关联到相关业务事项。"],
-  documents: ["文档资料", "文档资料", "按项目和业务事项整理常用资料与交付文件。"],
-  collaboration: ["协作沟通", "协作沟通", "围绕具体任务与业务事项进行讨论，让沟通和处理记录保持关联。"],
-  tools: ["效率工具", "效率工具", "通过模板和常用工具减少重复工作。"],
-  settings: ["系统设置", "系统设置", "维护工作空间、权限和外部系统连接规划。"],
+const ROUTES = {
+  home: { label: "日常工作", api: null }, tasks: { label: "任务管理", api: "tasks" }, calendar: { label: "日程安排", api: "events" }, plans: { label: "工作计划", api: "plans" }, projects: { label: "项目进度", api: "projects" }, delivery: { label: "交付管理", api: "deliveries" }, quality: { label: "质量管理", api: "quality" }, records: { label: "日常记录", api: "records" }, documents: { label: "文档资料", api: "documents" }, collaboration: { label: "协作沟通", api: "comments" }, tools: { label: "效率工具", api: null }, settings: { label: "系统设置", api: null },
 };
-
-const records = {
-  tasks: tasks.map((task) => ({ columns: [task.id, task.title, task.project, task.owner, task.due, task.priority, task.state] })),
-  delivery: [
-    { columns: ["DL-2026-084", "新能源电驱产线升级", "客户订单 · SO-10342", "78%", "11月29日", "正常推进"] },
-    { columns: ["DL-2026-079", "精密装配线二期", "客户订单 · SO-10318", "56%", "12月03日", "正常推进"] },
-    { columns: ["DL-2026-071", "智能仓储改造", "客户订单 · SO-10276", "91%", "11月27日", "关注风险"] },
-    { columns: ["DL-2026-066", "自动检测工站", "客户订单 · SO-10251", "100%", "11月24日", "已交付"] },
-  ],
-  quality: [
-    { columns: ["Q-2026-118", "传感器支架尺寸偏差", "精密装配线二期", "陈工", "今天 15:00", "整改中"] },
-    { columns: ["Q-2026-115", "电控柜标签信息待复核", "新能源电驱产线升级", "林晓敏", "今天 17:00", "待复验"] },
-    { columns: ["Q-2026-109", "包装防护材料需补充", "智能仓储改造", "王晓", "11月28日", "待处理"] },
-    { columns: ["Q-2026-103", "装配工位扭矩记录缺失", "精密装配线二期", "赵敏", "11月29日", "整改中"] },
-  ],
-  projects: [
-    { columns: ["PRJ-026", "新能源电驱产线升级", "设备安装", "78%", "11月29日", "进行中"] },
-    { columns: ["PRJ-021", "精密装配线二期", "联调测试", "64%", "12月03日", "进行中"] },
-    { columns: ["PRJ-018", "智能仓储改造", "现场验收", "91%", "11月27日", "风险关注"] },
-  ],
+const SCHEMAS = {
+  tasks: { title: "新建任务", fields: [["title", "任务名称", "text", true], ["project", "关联项目", "text"], ["owner", "负责人", "text", true], ["due", "截止日期", "date"], ["priority", "优先级", "select", ["高", "中", "低"]], ["state", "状态", "select", ["待开始", "进行中", "已完成"]]] },
+  projects: { title: "新建项目", fields: [["code", "项目编号", "text"], ["title", "项目名称", "text", true], ["stage", "当前阶段", "text"], ["owner", "项目负责人", "text", true], ["progress", "进度 (%)", "number"], ["due", "计划节点", "date"], ["status", "状态", "text"]] },
+  deliveries: { title: "新建交付事项", fields: [["code", "交付编号", "text"], ["title", "交付事项", "text", true], ["order", "关联订单", "text"], ["owner", "负责人", "text", true], ["progress", "进度 (%)", "number"], ["due", "计划交付日", "date"], ["evidence", "完成凭证 / 备注", "textarea"]] },
+  quality: { title: "登记质量问题", fields: [["code", "问题编号", "text"], ["title", "质量问题", "text", true], ["project", "关联项目", "text"], ["owner", "责任人", "text", true], ["due", "整改期限", "date"], ["status", "状态", "select", ["待处理", "整改中", "待复验", "已关闭"]], ["rootCause", "原因分析", "textarea"], ["correction", "整改措施", "textarea"], ["reinspection", "复验记录", "textarea"]] },
+  events: { title: "新建日程", fields: [["title", "日程标题", "text", true], ["start", "开始时间", "datetime-local", true], ["end", "结束时间", "datetime-local"], ["project", "关联项目", "text"], ["location", "地点", "text"], ["attendees", "参与人员", "text"]] },
+  plans: { title: "新建工作计划", fields: [["title", "计划目标", "text", true], ["period", "计划周期", "text"], ["owner", "负责人", "text", true], ["due", "完成期限", "date"], ["progress", "进度 (%)", "number"], ["status", "状态", "select", ["待开始", "进行中", "已完成"]], ["description", "计划说明", "textarea"]] },
+  records: { title: "新建工作记录", fields: [["title", "记录标题", "text", true], ["content", "工作内容", "textarea", true], ["related", "关联事项", "text"]] },
+  documents: { title: "上传业务资料", fields: [["title", "资料名称", "text", true], ["project", "关联项目", "text"], ["relatedKind", "关联业务模块", "select", ["quality", "deliveries", "projects", "tasks"]], ["relatedId", "关联事项编号", "text"], ["file", "选择文件", "file", true]] },
+  comments: { title: "添加协作评论", fields: [["targetKind", "关联事项类型", "select", ["tasks", "projects", "deliveries", "quality"]], ["targetId", "关联事项编号", "text", true], ["content", "评论内容", "textarea", true]] },
 };
-if (Array.isArray(savedState.quality)) records.quality = savedState.quality;
-if (Array.isArray(savedState.delivery)) records.delivery = savedState.delivery;
+const state = { user: null, view: "home", data: {}, users: [], people: [], audit: [], config: { reminders: { enabled: true, hoursBefore: 24 } }, query: "" };
+let shellBound = false;
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const API = "/api/v1";
 
-const genericViews = {
-  tasks: { headers: ["编号", "任务名称", "关联项目", "负责人", "截止时间", "优先级", "状态"], key: "tasks", filters: ["全部任务", "我的任务", "待开始", "进行中"] },
-  delivery: { headers: ["交付编号", "交付事项", "关联订单", "进度", "计划交付", "状态"], key: "delivery", filters: ["全部交付", "进行中", "风险关注", "已交付"] },
-  quality: { headers: ["问题编号", "质量问题", "关联项目", "责任人", "整改期限", "处理状态"], key: "quality", filters: ["全部问题", "待处理", "整改中", "待复验"] },
-  projects: { headers: ["项目编号", "项目名称", "当前阶段", "进度", "计划节点", "状态"], key: "projects", filters: ["全部项目", "我负责的", "风险关注"] },
-};
-
-let currentView = "home";
-let toastTimer;
-function persist() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); }
-  catch { showToast("浏览器存储不可用，本次改动仅在当前页面有效"); }
+async function api(path, options = {}) {
+  const response = await fetch(`${API}${path}`, { credentials: "same-origin", ...options, headers: { ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...options.headers } });
+  if (response.status === 401 && !path.startsWith("/auth/login")) { state.user = null; showAuth(); throw new Error("登录状态已失效"); }
+  if (response.status === 204) return null;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `请求失败 (${response.status})`);
+  return payload;
 }
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const json = (method, body) => ({ method, body: JSON.stringify(body) });
+function toast(message, error = false) {
+  const element = document.getElementById("toast"); element.textContent = message; element.classList.toggle("toast-error", error); element.classList.add("visible");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => element.classList.remove("visible"), 3000);
 }
-
-function icon(name) {
-  const icons = { inbox: "▣", calendar: "▦", note: "▤", flag: "⚑", bolt: "↗", check: "✓", plus: "+", arrow: "→", clock: "◷" };
-  return icons[name] || "•";
-}
-
-function taskRows(items = tasks) {
-  return items.map((task) => `<tr data-task-id="${escapeHtml(task.id)}"><td class="task-name-cell"><strong>${escapeHtml(task.title)}</strong><small>${escapeHtml(task.id)} · ${escapeHtml(task.project)}</small></td><td><span class="owner-cell"><span class="tiny-avatar">${escapeHtml(task.owner.slice(0, 1))}</span>${escapeHtml(task.owner)}</span></td><td>${escapeHtml(task.due)}</td><td><span class="priority ${task.priority === "高" ? "high" : task.priority === "中" ? "medium" : "low"}">${escapeHtml(task.priority)}优先级</span></td><td><span class="state-badge ${task.state === "进行中" ? "doing" : task.state === "已完成" ? "done" : "waiting"}">${escapeHtml(task.state)}</span></td></tr>`).join("");
-}
-
-function deliveryItems() {
-  return deliveries.map((item) => `<div class="delivery-item"><div class="delivery-name">${item.name}<small>${item.code}</small></div><div class="progress-wrap"><div class="progress-bar" style="width:${item.progress}%"></div></div><div class="delivery-percent">${item.progress}%</div><div class="delivery-date ${item.tone}">${item.due}</div></div>`).join("");
-}
-
-function pageHeading(title, subtitle, actions = true) {
-  return `<div class="page-heading"><div><span class="eyebrow">工作空间 / ${viewMeta[currentView][0]}</span><h1>${title}</h1><p>${subtitle}</p></div><div class="heading-actions">${actions ? `<button class="date-chip">◷　2026年11月26日　⌄</button><button class="button button-primary" id="newTaskButton"><span>＋</span> 新建任务</button>` : ""}</div></div>`;
-}
-
-function kpiCard(label, value, unit, note, symbol, style) {
-  return `<article class="kpi-card"><div class="kpi-head">${label}<span class="kpi-icon ${style}">${symbol}</span></div><div class="kpi-value-row"><strong class="kpi-value">${value}</strong><span class="kpi-unit">${unit}</span></div><div class="kpi-foot">${note}</div></article>`;
-}
-
-function calendarMarkup() {
-  const dates = ["26", "27", "28", "29", "30", "31", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "1", "2", "3", "4", "5", "6"];
-  return `<div class="calendar-card"><div class="calendar-header"><button aria-label="上个月">‹</button><strong>2026年11月</strong><button aria-label="下个月">›</button></div><div class="calendar-days">${["一", "二", "三", "四", "五", "六", "日"].map((d) => `<span>${d}</span>`).join("")}</div><div class="calendar-dates">${dates.map((d, i) => `<span class="${i < 6 || i > 36 ? "muted-date" : ""} ${d === "26" && i === 31 ? "today-date" : ""} ${[7, 12, 19, 27, 31, 35].includes(i) ? "has-event" : ""}">${d}</span>`).join("")}</div><div class="today-agenda"><div class="agenda-heading"><strong>今天的安排</strong><span>2 项</span></div><div class="agenda-row"><span class="agenda-time">10:00</span><span class="agenda-marker"></span><span class="agenda-text">交付风险协调会<small>项目会议室 · 交付团队</small></span></div><div class="agenda-row"><span class="agenda-time">14:30</span><span class="agenda-marker"></span><span class="agenda-text">电控柜检验评审<small>质量中心 · 林晓敏</small></span></div></div></div>`;
-}
-
-function chartMarkup() {
-  const planned = [52, 65, 61, 78, 72, 88];
-  const actual = [45, 58, 72, 64, 83, 75];
-  return `<div class="chart-area"><div class="chart-grid"><div class="grid-line"><span>100%</span></div><div class="grid-line"><span>75%</span></div><div class="grid-line"><span>50%</span></div><div class="grid-line"><span>25%</span></div></div><div class="chart-columns">${planned.map((n, i) => `<div class="chart-group"><span class="chart-bar" style="height:${n}%"></span><span class="chart-bar actual" style="height:${actual[i]}%"></span></div>`).join("")}</div><div class="chart-months"><span>6月</span><span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span></div></div>`;
-}
-
-function dashboard() {
-  return `${pageHeading("早上好，林晓敏 <span class=\"greeting-wave\">☀</span>", "今天有 8 项待办，其中 2 项需要优先处理。以下是工作进展概览。")}
-    <div class="welcome-strip"><div class="welcome-copy"><span class="welcome-art">✦</span><div><strong>本周工作重点</strong><p>新能源电驱产线进入交付准备阶段，记得跟进 <b>3 项关键节点</b></p></div></div><span class="welcome-meta">周四 · 11月26日</span></div>
-    <section class="kpi-grid" aria-label="业务概览">${kpiCard("我的待办", "08", "项", `<span class="trend-warn">2 项今日到期</span> · 较昨日 +2`, icon("inbox"), "icon-blue")}${kpiCard("进行中项目", "12", "个", `<span class="trend-up">3 个进度更新</span> · 本周`, icon("bolt"), "icon-green")}${kpiCard("准时交付率", "94.2", "%", `<span class="trend-up">↑ 2.4%</span> · 较上月`, icon("check"), "icon-amber")}${kpiCard("待处理质量问题", "05", "项", `<span class="trend-warn">2 项待复验</span> · 需关注`, icon("flag"), "icon-rose")}</section>
-    <div class="dashboard-grid"><div class="stack">
-      <section class="panel"><div class="panel-head"><div class="panel-title"><h2>交付进度</h2><small>重点交付项目</small></div><div class="panel-actions"><button class="select-lite">本月　⌄</button><button class="text-link" data-route="delivery">查看全部 →</button></div></div><div class="delivery-body">${deliveryItems()}</div></section>
-      <section class="panel"><div class="panel-head"><div class="panel-title"><h2>待办任务</h2><small>你有 8 项待处理</small></div><div class="panel-actions"><button class="text-link" data-route="tasks">任务中心 →</button></div></div><div class="table-scroll"><table class="task-table"><thead><tr><th>任务</th><th>负责人</th><th>截止时间</th><th>优先级</th><th>状态</th></tr></thead><tbody>${taskRows()}</tbody></table></div></section>
-      <div class="right-stack"><section class="panel chart-panel"><div class="panel-head"><div class="panel-title"><h2>项目交付趋势</h2><small>计划与实际进度</small></div><select class="select-lite" aria-label="趋势周期"><option>近 6 个月</option></select></div><div class="chart-legend"><span><i class="legend-dot" style="background:#dce4ff"></i>计划进度</span><span><i class="legend-dot" style="background:#5f78eb"></i>实际进度</span></div>${chartMarkup()}</section>
-      <section class="panel"><div class="panel-head"><div class="panel-title"><h2>质量问题概览</h2><small>问题闭环跟踪</small></div><button class="text-link" data-route="quality">进入质量管理 →</button></div><div class="quality-summary"><div class="quality-stat alert"><strong>05</strong><span>待处理问题</span></div><div class="quality-stat"><strong>92%</strong><span>本月闭环率</span></div></div><div class="quality-foot"><span>处理中　3 项　·　待复验　2 项</span><span class="avatars"><span class="tiny-avatar">陈</span><span class="tiny-avatar">林</span><span class="tiny-avatar">王</span></span></div></section></div>
-    </div><div class="stack"><section class="panel"><div class="panel-head"><div class="panel-title"><h2>日程安排</h2><small>个人日历</small></div><button class="text-link" data-route="calendar">查看日历 →</button></div>${calendarMarkup()}</section>
-      <section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近动态</h2><small>协作动态</small></div><button class="text-link" data-route="collaboration">更多 →</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">✓</span><div class="activity-copy"><strong>陈工</strong> 更新了设备到货清单<small>精密装配线二期 · 任务 T-2376</small></div><span class="activity-time">10分钟前</span></div><div class="activity-row"><span class="activity-icon" style="background:#fff3e5;color:#d39031">◇</span><div class="activity-copy"><strong>王晓</strong> 提交了质量整改记录<small>Q-2026-109 · 智能仓储改造</small></div><span class="activity-time">32分钟前</span></div><div class="activity-row"><span class="activity-icon" style="background:#eaf8f3;color:#2d9a76">↗</span><div class="activity-copy"><strong>赵敏</strong> 更新项目里程碑进度<small>新能源电驱产线升级 · 78%</small></div><span class="activity-time">1小时前</span></div></div></section>
-      <section class="panel"><div class="panel-head"><div class="panel-title"><h2>系统连接</h2><small>数据协同规划</small></div><span class="status-pill status-planned">规划中</span></div><div class="integration-detail"><div class="integration-row"><span>ERP 经营数据</span><span class="integration-status">待接入</span></div><div class="integration-row"><span>MES 生产数据</span><span class="integration-status">待接入</span></div></div><div class="panel-note">后续将按数据权威来源和业务流程分阶段接入</div></section>
-    </div></div><p class="page-footnote">数据为演示内容 · 最后更新于今天 10:42</p>`;
-}
-
-function statusClass(value) {
-  if (value.includes("已交付") || value.includes("完成")) return "done";
-  if (value.includes("风险") || value.includes("逾期")) return "overdue";
-  if (value.includes("整改") || value.includes("进行")) return "doing";
-  return "waiting";
-}
-
-function genericTable(view) {
-  const data = view.key === "tasks" ? tasks.map((task) => ({ columns: [task.id, task.title, task.project, task.owner, task.due, task.priority, task.state] })) : records[view.key] || [];
-  const rows = data.map((row) => `<tr>${row.columns.map((value, i) => `<td>${i === row.columns.length - 1 ? `<span class="state-badge ${statusClass(value)}">${escapeHtml(value)}</span>${["tasks", "quality", "delivery"].includes(view.key) ? `<button class="row-action" data-row-action="${view.key}" data-row-id="${escapeHtml(row.columns[0])}">${view.key === "tasks" ? "更新状态" : view.key === "quality" ? "推进闭环" : "更新进度"}</button>` : ""}` : escapeHtml(value)}</td>`).join("")}</tr>`).join("");
-  return `<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>${viewMeta[currentView][1]}列表</h2><small>共 ${data.length} 项演示数据</small></div><button class="button button-quiet export-button">导出列表</button></div><div class="view-filters">${view.filters.map((filter, i) => `<button class="filter-chip ${i === 0 ? "selected" : ""}" data-filter="${i === 0 ? "all" : escapeHtml(filter)}">${escapeHtml(filter)}</button>`).join("")}<button class="filter-chip">负责人　⌄</button><button class="filter-chip">更多筛选 ＋</button></div><div class="table-scroll"><table class="generic-table"><thead><tr>${view.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div><div class="panel-note">显示全部 ${data.length} 项　·　演示数据会保存在当前浏览器</div></section>`;
-}
-
-function projectsView() {
-  const projectCards = records.projects.map((project) => `<article class="project-card"><span class="view-kicker">${project.columns[0]} · 项目</span><h3>${project.columns[1]}</h3><p>当前阶段：${project.columns[2]}</p><div class="progress-wrap"><div class="progress-bar" style="width:${project.columns[3]}"></div></div><div class="project-meta"><span>整体进度</span><strong>${project.columns[3]}</strong></div><div class="project-footer"><small>计划节点 ${project.columns[4]}</small><span class="state-badge ${statusClass(project.columns[5])}">${project.columns[5]}</span></div></article>`).join("");
-  return `<div class="project-grid">${projectCards}</div><section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>项目里程碑</h2><small>最近需要关注的节点</small></div><button class="text-link">查看项目计划 →</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">1</span><div class="activity-copy"><strong>电控柜出厂检验</strong> · 新能源电驱产线升级<small>负责人 林晓敏 · 计划 11月27日</small></div><span class="state-badge waiting">待确认</span></div><div class="activity-row"><span class="activity-icon">2</span><div class="activity-copy"><strong>客户现场联调</strong> · 精密装配线二期<small>负责人 陈工 · 计划 12月02日</small></div><span class="state-badge doing">准备中</span></div></div></section>`;
-}
-
-function secondaryView() {
-  const title = viewMeta[currentView][1];
-  const intro = `<div class="view-kicker">✦　工作空间模块</div><p class="view-description">${viewMeta[currentView][2]}</p>`;
-  if (genericViews[currentView]) return `${pageHeading(title, viewMeta[currentView][2])}${intro}${genericTable(genericViews[currentView])}<p class="page-footnote">数据为演示内容 · 交互原型</p>`;
-  if (currentView === "projects") return `${pageHeading(title, viewMeta[currentView][2])}${intro}${projectsView()}`;
-  if (currentView === "settings") return `${pageHeading(title, viewMeta[currentView][2], false)}${intro}<section class="panel"><div class="panel-head"><div class="panel-title"><h2>外部系统连接规划</h2><small>数据边界与接入状态</small></div><span class="status-pill status-planned">尚未接入</span></div><div class="integration-detail"><div class="integration-row"><span><strong>ERP 系统</strong><br/>订单、物料与库存等经营数据</span><span class="integration-status">待评估接口</span></div><div class="integration-row"><span><strong>MES 系统</strong><br/>生产工单、进度与质量相关数据</span><span class="integration-status">待评估接口</span></div><div class="integration-row"><span><strong>接入原则</strong><br/>明确权威来源、同步方向、业务主键和异常处理</span><span class="integration-status">方案规划中</span></div></div><div class="panel-note">具体系统厂商、接口能力和数据口径待工厂调研确认。</div></section>`;
-  const helperContent = {
-    calendar: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>本周日程</h2><small>2026年11月23日 — 11月29日</small></div><button class="button button-quiet helper-action" data-entry="日程">＋ 新建日程</button></div><div class="activity-list">${["周一 · 09:30　项目周例会", "周二 · 14:00　质量问题评审", "周四 · 10:00　交付风险协调会", "周四 · 14:30　电控柜检验评审", "周五 · 16:00　周计划回顾"].map((item, i) => `<div class="activity-row"><span class="activity-icon">${i + 1}</span><div class="activity-copy"><strong>${item}</strong><small>华东制造中心 · 相关人员已邀请</small></div><span class="activity-time">${i === 2 ? "今天" : "本周"}</span></div>`).join("")}</div></section>`,
-    plans: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>本周工作计划</h2><small>11月23日 — 11月29日</small></div><button class="button button-quiet helper-action" data-entry="计划">＋ 新建计划</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">✓</span><div class="activity-copy"><strong>完成新能源电驱产线交付准备</strong><small>已完成 3 / 4 项 · 剩余：出厂检验确认</small></div><span class="state-badge doing">进行中</span></div><div class="activity-row"><span class="activity-icon">2</span><div class="activity-copy"><strong>闭环本周质量整改问题</strong><small>已关闭 2 / 3 项 · 责任人：质量团队</small></div><span class="state-badge waiting">进行中</span></div><div class="activity-row"><span class="activity-icon">3</span><div class="activity-copy"><strong>完成项目周报与风险同步</strong><small>计划于 11月27日 完成</small></div><span class="state-badge waiting">待开始</span></div></div></section>`,
-    records: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近工作记录</h2><small>本周更新</small></div><button class="button button-quiet helper-action" data-entry="记录">＋ 新建记录</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">▤</span><div class="activity-copy"><strong>交付准备事项与客户时间确认</strong><small>今天 09:42 · 关联 新能源电驱产线升级</small></div></div><div class="activity-row"><span class="activity-icon">▤</span><div class="activity-copy"><strong>完成供应商到货信息核对</strong><small>昨天 16:20 · 关联 精密装配线二期</small></div></div></div></section>`,
-    documents: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>常用资料</h2><small>按业务事项整理</small></div><button class="button button-quiet helper-action" data-entry="资料">＋ 添加资料</button></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>设备出厂验收清单.xlsx</strong><small>新能源电驱产线升级 · 更新于今天</small></div><span class="activity-time">项目资料</span></div><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>质量整改记录模板.docx</strong><small>质量管理 · 更新于11月24日</small></div><span class="activity-time">常用模板</span></div><div class="activity-row"><span class="activity-icon">▱</span><div class="activity-copy"><strong>客户现场交付计划.pdf</strong><small>智能仓储改造 · 更新于11月22日</small></div><span class="activity-time">交付资料</span></div></div></section>`,
-    collaboration: `<section class="panel"><div class="panel-head"><div class="panel-title"><h2>最近协作动态</h2><small>与业务事项关联</small></div><button class="button button-quiet helper-action" data-entry="评论">＋ 添加评论</button></div><div class="activity-list"><div class="activity-row"><span class="tiny-avatar">陈</span><div class="activity-copy"><strong>陈工</strong>：设备到货时间已和供应商确认，预计明天下午入厂。<small>精密装配线二期 · 任务 T-2376</small></div><span class="activity-time">10分钟前</span></div><div class="activity-row"><span class="tiny-avatar">王</span><div class="activity-copy"><strong>王晓</strong>：整改记录已上传，请质量同事安排复验。<small>Q-2026-109 · 智能仓储改造</small></div><span class="activity-time">32分钟前</span></div></div></section>`,
-    tools: `<div class="project-grid"><article class="project-card"><span class="view-kicker">常用模板</span><h3>交付计划模板</h3><p>快速建立项目交付节点和责任分工</p><button class="text-link">打开模板 →</button></article><article class="project-card"><span class="view-kicker">常用模板</span><h3>质量整改记录</h3><p>记录问题原因、整改过程和复验结果</p><button class="text-link">打开模板 →</button></article><article class="project-card"><span class="view-kicker">报表工具</span><h3>项目周报</h3><p>汇总项目进度、交付状态和风险事项</p><button class="text-link">生成周报 →</button></article></div>`,
-  };
-  const entryKinds = { calendar: "日程", plans: "计划", records: "记录", documents: "资料", collaboration: "评论" };
-  const kind = entryKinds[currentView];
-  const userEntries = kind ? (savedState.entries || []).filter((entry) => entry.kind === kind) : [];
-  const entryPanel = userEntries.length ? `<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>本机保存的${kind}</h2><small>${userEntries.length} 条</small></div></div><div class="activity-list">${userEntries.map((entry) => `<div class="activity-row"><span class="activity-icon">＋</span><div class="activity-copy"><strong>${escapeHtml(entry.content)}</strong><small>${escapeHtml(entry.at)}</small></div></div>`).join("")}</div></section>` : "";
-  return `${pageHeading(title, viewMeta[currentView][2])}${intro}${helperContent[currentView] || ""}${entryPanel}`;
-}
-
-function render() {
-  const [label, title, subtitle] = viewMeta[currentView];
-  document.getElementById("breadcrumbCurrent").textContent = label;
-  document.getElementById("pageContent").innerHTML = currentView === "home" ? dashboard() : secondaryView();
-  document.querySelectorAll(".nav-item[data-view]").forEach((item) => item.classList.toggle("active", item.dataset.view === currentView));
-  document.title = `${label} · 织造云制造运营平台`;
-  bindPageActions();
-  void title;
-  void subtitle;
-}
-
-function showToast(message) {
-  const toast = document.getElementById("toast");
-  toast.textContent = message;
-  toast.classList.add("visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2400);
-}
-
-function bindPageActions() {
-  document.querySelectorAll("[data-route]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.route)));
-  const createButton = document.getElementById("newTaskButton");
-  if (createButton) createButton.addEventListener("click", () => document.getElementById("taskDialog").showModal());
-  document.querySelectorAll(".filter-chip").forEach((chip) => chip.addEventListener("click", () => {
-    chip.parentElement.querySelectorAll(".filter-chip").forEach((item) => item.classList.remove("selected"));
-    chip.classList.add("selected");
-    showToast(`已筛选：${chip.textContent.trim()}`);
-  }));
-  document.querySelectorAll(".export-button").forEach((button) => button.addEventListener("click", () => showToast("演示原型暂不导出文件")));
-  document.querySelectorAll("[data-task-id]").forEach((row) => row.addEventListener("click", () => showToast(`打开任务 ${row.dataset.taskId}`)));
-  document.querySelectorAll("[data-row-action]").forEach((button) => button.addEventListener("click", () => {
-    if (button.dataset.rowAction === "tasks") {
-      const task = tasks.find((item) => item.id === button.dataset.rowId);
-      if (task) task.state = task.state === "待开始" ? "进行中" : task.state === "进行中" ? "已完成" : "待开始";
-      savedState.tasks = tasks;
-      showToast(`任务 ${button.dataset.rowId} 状态已更新`);
-    } else if (button.dataset.rowAction === "quality") {
-      const issue = records.quality.find((item) => item.columns[0] === button.dataset.rowId);
-      if (issue) {
-        const transitions = { "待处理": "整改中", "整改中": "待复验", "待复验": "已关闭", "已关闭": "待处理" };
-        issue.columns[5] = transitions[issue.columns[5]] || "整改中";
-        savedState.quality = records.quality;
-        showToast(`质量问题 ${button.dataset.rowId} 已推进到${issue.columns[5]}`);
-      }
-    } else {
-      const delivery = records.delivery.find((item) => item.columns[0] === button.dataset.rowId);
-      if (delivery) {
-        const progress = Math.min(100, Number.parseInt(delivery.columns[3], 10) + 10);
-        delivery.columns[3] = `${progress}%`;
-        delivery.columns[5] = progress === 100 ? "已交付" : progress >= 90 ? "关注风险" : "正常推进";
-        savedState.delivery = records.delivery;
-        showToast(`交付 ${button.dataset.rowId} 进度更新为 ${progress}%`);
-      }
-    }
-    persist();
-    render();
-  }));
-  document.querySelectorAll(".filter-chip[data-filter]").forEach((chip) => chip.addEventListener("click", () => {
-    document.querySelectorAll(".filter-chip[data-filter]").forEach((item) => item.classList.toggle("selected", item === chip));
-    const filter = chip.dataset.filter;
-    const tableRows = document.querySelectorAll(".generic-table tbody tr");
-    tableRows.forEach((row) => {
-      const text = row.textContent;
-      const normalized = filter === "我的任务" || filter === "我负责的" ? "林晓敏" : filter === "风险关注" ? "关注风险" : filter;
-      row.hidden = filter !== "all" && !text.includes(normalized);
+function showAuth(message = "") {
+  document.querySelector(".app-shell").hidden = true;
+  let screen = document.getElementById("authScreen"); if (!screen) { screen = document.createElement("div"); screen.id = "authScreen"; document.body.append(screen); }
+  screen.hidden = false;
+  api("/setup").then(({ required }) => {
+    screen.innerHTML = `<main class="auth-card"><div class="auth-brand"><span class="brand-mark">织</span><span><strong>织造云</strong><small>制造业务工作台</small></span></div><h1>${required ? "初始化工作空间" : "登录工作台"}</h1><p>${required ? "创建首位系统管理员，配置组织名称与安全密码。" : "使用管理员为你创建的工作台账号登录。"}</p>${message ? `<div class="form-error">${esc(message)}</div>` : ""}<form id="authForm" novalidate>${required ? `<label class="field-label">管理员账号<input name="username" required autocomplete="username" minlength="3" /></label><label class="field-label">姓名<input name="name" required autocomplete="name" /></label><label class="field-label">组织名称<input name="organization" required value="华东制造中心" /></label>` : `<label class="field-label">账号<input name="username" required autocomplete="username" /></label>`}<label class="field-label">${required ? "管理员密码（至少 12 位）" : "密码"}<input name="password" type="password" required minlength="${required ? 12 : 1}" autocomplete="${required ? "new-password" : "current-password"}" /></label><button class="button button-primary auth-submit" type="submit">${required ? "初始化管理员" : "登录"}</button></form><small class="auth-foot">企业内部系统 · 请使用 HTTPS 部署并妥善保管账号</small></main>`;
+    screen.querySelector("#authForm").addEventListener("submit", async (event) => {
+      event.preventDefault(); const button = event.currentTarget.querySelector("button"); button.disabled = true;
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      try { if (required) await api("/setup", json("POST", values)); await api("/auth/login", json("POST", { username: values.username, password: values.password })); await startApp(); }
+      catch (error) { showAuth(error.message); }
+      finally { button.disabled = false; }
     });
-  }));
-  document.querySelectorAll(".helper-action").forEach((button) => button.addEventListener("click", () => openEntryDialog(button.dataset.entry)));
-  document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => showToast(`已打开${button.dataset.template}模板`)));
+    }).catch((error) => { screen.innerHTML = `<main class="auth-card"><h1>无法连接服务</h1><p>${esc(error.message)}</p><button class="button button-quiet" id="retryConnection">重试</button></main>`; screen.querySelector("#retryConnection").onclick = () => location.reload(); });
 }
 
-function openEntryDialog(kind) {
-  const labels = { 日程: "日程标题", 计划: "计划目标", 记录: "记录内容", 资料: "资料名称", 评论: "评论内容" };
-  const label = labels[kind] || "内容";
-  const content = prompt(`请输入${label}`);
-  if (!content?.trim()) return;
-  const entry = { kind, content: content.trim(), at: new Date().toLocaleString("zh-CN") };
-  savedState.entries ||= [];
-  savedState.entries.unshift(entry);
-  persist();
-  showToast(`${kind}已保存到本机演示数据`);
+async function startApp() {
+  const result = await api("/auth/me"); state.user = result.user;
+  state.people = await api("/people");
+  document.querySelector(".app-shell").hidden = false; document.getElementById("authScreen")?.remove();
+  await loadView(state.view); bindShell();
 }
-
-function navigate(view) {
-  if (!viewMeta[view]) return;
-  currentView = view;
+async function loadView(view) {
+  state.view = ROUTES[view] ? view : "home";
+  try { state.people = await api("/people"); } catch { /* The current module can still render its existing records. */ }
+  const endpoint = ROUTES[state.view].api;
+  try { state.data[state.view] = endpoint ? await api(`/${endpoint}`) : []; }
+  catch (error) { toast(error.message, true); state.data[state.view] = []; }
+  if (["home", "tools"].includes(state.view)) {
+    const kinds = ["tasks", "projects", "deliveries", "quality", "events", "plans", "records", "documents", "comments"];
+    const results = await Promise.allSettled(kinds.map((kind) => api(`/${kind}`)));
+    kinds.forEach((kind, index) => { if (results[index].status === "fulfilled") state.data[kind] = results[index].value; });
+  }
+  try { state.notifications = await api("/notifications"); const unread = state.notifications.filter((item) => !item.read).length; document.querySelector(".notification-button").setAttribute("aria-label", `通知（未读 ${unread} 条）`); document.querySelector(".notification-button i").hidden = unread === 0; }
+  catch { /* The page remains usable if notification loading is unavailable. */ }
+  if (state.view === "settings" && state.user.role === "admin") {
+    const [users, audit, config] = await Promise.allSettled([api("/users"), api("/audit"), api("/settings")]); state.users = users.status === "fulfilled" ? users.value : []; state.audit = audit.status === "fulfilled" ? audit.value : []; state.config = config.status === "fulfilled" ? config.value : state.config;
+  }
   render();
-  document.getElementById("sidebar").classList.remove("open");
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-document.querySelectorAll(".nav-item[data-view], .integration-link").forEach((item) => item.addEventListener("click", () => navigate(item.dataset.view)));
-document.getElementById("mobileMenu").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
-document.querySelector(".notification-button").addEventListener("click", () => showToast("你有 3 条未读通知"));
-document.querySelector(".help-button").addEventListener("click", () => showToast("帮助中心正在建设中"));
-document.getElementById("globalSearch").addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    const query = event.currentTarget.value.trim();
-    if (query) showToast(`正在搜索“${query}”`);
-    else showToast("请输入搜索内容");
-  }
-});
-document.addEventListener("keydown", (event) => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-    event.preventDefault();
-    document.getElementById("globalSearch").focus();
-  }
-});
-document.getElementById("taskForm").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const formData = new FormData(event.currentTarget);
-  const title = String(formData.get("title")).trim();
-  if (!title) return;
-  tasks.unshift({ id: `T-${2382 + tasks.length}`, title, project: String(formData.get("project")), owner: String(formData.get("owner")), due: String(formData.get("due")) || "待安排", priority: "中", state: "待开始" });
-  savedState.tasks = tasks;
-  persist();
-  document.getElementById("taskDialog").close();
-  event.currentTarget.reset();
-  navigate("tasks");
-  showToast("任务已创建（仅保存在本次演示中）");
-});
+function allowedCreate(view) {
+  const role = state.user.role;
+  if (["projects"].includes(view)) return ["admin", "manager"].includes(role);
+  if (view === "delivery") return ["admin", "manager", "delivery"].includes(role);
+  if (view === "quality") return ["admin", "manager", "quality"].includes(role);
+  return Boolean(SCHEMAS[ROUTES[view]?.api]);
+}
+function heading(title, subtitle = "") {
+  return `<div class="page-heading"><div><span class="eyebrow">华东制造中心 / ${esc(ROUTES[state.view].label)}</span><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="heading-actions">${allowedCreate(state.view) ? `<button class="button button-primary" data-action="create">＋ 新建${esc(ROUTES[state.view].label.replace("管理", "事项").replace("安排", "日程").replace("资料", "资料"))}</button>` : ""}</div></div>`;
+}
+function statusPill(value) { const tone = value?.includes("完成") || value === "已交付" || value === "已关闭" ? "done" : /风险|逾期/.test(value || "") ? "overdue" : /整改|进行|复验/.test(value || "") ? "doing" : "waiting"; return `<span class="state-badge ${tone}">${esc(value || "—")}</span>`; }
+function toolbar(count, view) { return `<div class="panel-head"><div class="panel-title"><h2>${esc(ROUTES[state.view].label)}清单</h2><small>${count} 条记录</small></div><button class="button button-quiet" data-action="export" data-view="${esc(view)}">导出 CSV</button></div><div class="view-filters"><input class="table-search" id="tableSearch-${esc(view)}" type="search" placeholder="搜索本模块" value="${esc(state.query)}" /><button class="filter-chip" data-action="clear-search">清除筛选</button></div>`; }
+const fieldsFor = (view) => ({ tasks: ["编号", "任务名称", "关联项目", "负责人", "截止时间", "优先级", "状态"], projects: ["编号", "项目名称", "当前阶段", "负责人", "进度", "计划节点", "状态"], delivery: ["编号", "交付事项", "关联订单", "负责人", "进度", "计划交付", "状态"], quality: ["编号", "质量问题", "关联项目", "责任人", "整改期限", "处理状态"], calendar: ["日程", "开始时间", "结束时间", "项目", "地点", "参与人员"], plans: ["计划目标", "计划周期", "负责人", "完成期限", "进度", "状态"], records: ["记录标题", "工作内容", "关联事项", "创建时间"], documents: ["资料名称", "版本", "关联项目", "关联事项", "文件名", "大小", "更新日期"], collaboration: ["关联类型", "关联编号", "评论内容", "作者", "时间"] })[view];
+function toCells(view, item) {
+  const data = { tasks: [item.id, item.title, item.project, item.owner, item.due, item.priority, item.state], projects: [item.code || item.id.slice(0, 8), item.title, item.stage, item.owner, `${item.progress}%`, item.due, item.status], delivery: [item.code || item.id.slice(0, 8), item.title, item.order, item.owner, `${item.progress}%`, item.due, item.status], quality: [item.code || item.id.slice(0, 8), item.title, item.project, item.owner, item.due, item.status], calendar: [item.title, item.start, item.end, item.project, item.location, item.attendees], plans: [item.title, item.period, item.owner, item.due, `${item.progress}%`, item.status], records: [item.title, item.content, item.related, new Date(item.createdAt).toLocaleString("zh-CN")], documents: [item.title, `v${item.documentVersion || 1}`, item.project, item.relatedId ? `${item.relatedKind}:${item.relatedId.slice(0, 8)}` : "—", item.filename, `${Math.ceil(item.size / 1024)} KB`, new Date(item.updatedAt).toLocaleString("zh-CN")], collaboration: [item.targetKind, item.targetId, item.content, item.author, new Date(item.createdAt).toLocaleString("zh-CN")] };
+  return data[view] || [];
+}
+function rowActions(view, item) {
+  const own = item.owner === state.user.name || item.createdBy === state.user.id;
+  let actions = "";
+  if (view === "tasks" && ["admin", "manager"].includes(state.user.role) || view === "tasks" && own) actions += `<button class="row-action" data-action="task-state" data-id="${esc(item.id)}">${item.state === "待开始" ? "开始" : item.state === "进行中" ? "完成" : "重新打开"}</button>`;
+  if (view === "quality" && ["admin", "manager", "quality"].includes(state.user.role) && item.status !== "已关闭") actions += `<button class="row-action" data-action="quality-state" data-id="${esc(item.id)}">${item.status === "待处理" ? "开始整改" : item.status === "整改中" ? "提交复验" : "记录复验并关闭"}</button>`;
+  if (view === "delivery" && ["admin", "manager", "delivery"].includes(state.user.role) && item.progress < 100) actions += `<button class="row-action" data-action="delivery-progress" data-id="${esc(item.id)}">进度 +10%</button>`;
+  if (["quality", "delivery", "projects", "tasks"].includes(view) && (["admin", "manager", "quality", "delivery"].includes(state.user.role) || own)) actions += `<button class="row-action" data-action="add-attachment" data-id="${esc(item.id)}" data-view="${esc(view)}">添加附件</button>`;
+  if (view === "documents") actions += `<a class="row-action" href="${API}/files/${encodeURIComponent(item.storageKey)}">下载</a>`;
+  if (view === "documents" && (state.user.role === "admin" || state.user.role === "manager" || own)) actions += `<button class="row-action" data-action="document-version" data-id="${esc(item.id)}">上传新版本</button>`;
+  if (view === "comments") actions += `<button class="row-action" data-action="reply" data-target="${esc(item.targetId)}" data-kind="${esc(item.targetKind)}">继续评论</button>`;
+  const canEdit = state.user.role === "admin" || state.user.role === "manager" && ["tasks", "projects", "deliveries", "quality"].includes(view) || view === "quality" && state.user.role === "quality" || view === "delivery" && state.user.role === "delivery" || own && ["events", "plans", "records", "comments", "tasks"].includes(view);
+  if (canEdit) actions += `<button class="row-action" data-action="edit" data-view="${esc(view)}" data-id="${esc(item.id)}">编辑</button>`;
+  if (state.user.role === "admin") actions += `<button class="row-action danger-link" data-action="delete" data-view="${esc(view)}" data-id="${esc(item.id)}">删除</button>`;
+  return actions;
+}
+function table(view, data) {
+  const headers = fieldsFor(view) || []; const filtered = data.filter((item) => !state.query || toCells(view, item).join(" ").toLowerCase().includes(state.query.toLowerCase()));
+  if (!filtered.length) return `<section class="panel generic-panel">${toolbar(data.length, view)}<div class="empty-search">${data.length ? "没有符合条件的记录" : "暂无记录，使用右上角按钮新建"}</div></section>`;
+  const rows = filtered.map((item) => {
+    const cells = toCells(view, item); return `<tr>${cells.map((cell, index) => `<td>${view === "documents" && index === 0 ? `<strong>${esc(cell)}</strong>` : index === cells.length - 1 && ["tasks", "quality", "projects", "delivery", "plans"].includes(view) ? statusPill(cell) : esc(cell || "—")}</td>`).join("")}<td class="actions-cell">${rowActions(view, item)}</td></tr>`;
+  }).join("");
+  return `<section class="panel generic-panel">${toolbar(filtered.length, view)}<div class="table-scroll"><table class="generic-table"><thead><tr>${headers.map((header) => `<th>${esc(header)}</th>`).join("")}<th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function dashboard() {
+  const tasks = state.data.tasks || [], delivery = state.data.deliveries || [], quality = state.data.quality || [], projects = state.data.projects || [];
+  const openTasks = tasks.filter((item) => item.state !== "已完成").length; const openQuality = quality.filter((item) => item.status !== "已关闭").length;
+  return `${heading(`早上好，${state.user.name}`, "查看待办、项目进度与需要跟进的业务事项。")}<section class="kpi-grid">${[["我的待办", openTasks, "项"], ["进行中项目", projects.filter((item) => item.status !== "已完成").length, "个"], ["进行中交付", delivery.filter((item) => item.progress < 100).length, "项"], ["待关闭质量问题", openQuality, "项"]].map(([label, value, unit]) => `<article class="kpi-card"><div class="kpi-head">${label}</div><div class="kpi-value-row"><strong class="kpi-value">${value}</strong><span class="kpi-unit">${unit}</span></div><div class="kpi-foot">来自工作台当前业务数据</div></article>`).join("")}</section><section class="dashboard-grid"><div class="stack"><section class="panel">${table("tasks", tasks.slice(0, 5))}</section><section class="panel">${table("delivery", delivery.slice(0, 5))}</section></div><div class="stack"><section class="panel">${table("quality", quality.slice(0, 5))}</section><section class="panel"><div class="panel-head"><div class="panel-title"><h2>系统数据边界</h2><small>工厂系统连接</small></div><span class="status-pill status-planned">待评估</span></div><div class="integration-detail"><div class="integration-row"><span>ERP：订单、物料与库存</span><span class="integration-status">待确认接口</span></div><div class="integration-row"><span>MES：工单、进度与质量</span><span class="integration-status">待确认接口</span></div></div><div class="panel-note">工作台只记录协同事项；工厂系统仍是业务数据权威来源。</div></section></div></section>`;
+}
+function settingsView() {
+  if (state.user.role !== "admin") return `${heading("系统设置", "当前角色没有系统管理权限。")}`;
+  return `${heading("系统设置", "用户、角色、提醒、审计与外部系统数据边界。")}<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>用户与角色</h2><small>${state.users.length} 位用户</small></div><button class="button button-primary" data-action="create-user">＋ 新建用户</button></div><div class="table-scroll"><table class="generic-table"><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>组织</th><th>状态</th><th>操作</th></tr></thead><tbody>${state.users.map((user) => `<tr><td>${esc(user.username)}</td><td>${esc(user.name)}</td><td><select data-user-role="${esc(user.id)}">${[["admin", "系统管理员"], ["manager", "管理者"], ["member", "协作人员"], ["delivery", "交付负责人"], ["quality", "质量人员"]].map(([value, label]) => `<option value="${value}" ${user.role === value ? "selected" : ""}>${label}</option>`).join("")}</select></td><td>${esc(user.organization)}</td><td>${user.active ? "启用" : "停用"}</td><td><button class="row-action" data-action="toggle-user" data-id="${esc(user.id)}" data-active="${user.active}">${user.active ? "停用" : "启用"}</button></td></tr>`).join("")}</tbody></table></div></section><section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>到期提醒规则</h2><small>按负责人推送站内通知</small></div></div><form id="reminderSettings" class="settings-form"><label><input type="checkbox" name="enabled" ${state.config.reminders.enabled ? "checked" : ""}/> 启用待办和业务期限提醒</label><label>提前时间<select name="hoursBefore">${[1, 4, 12, 24, 48, 72, 168].map((hour) => `<option value="${hour}" ${state.config.reminders.hoursBefore === hour ? "selected" : ""}>${hour < 24 ? `${hour} 小时` : `${hour / 24} 天`}</option>`).join("")}</select></label><button class="button button-primary">保存提醒规则</button></form></section><section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>操作审计</h2><small>最近 ${state.audit.length} 条关键记录</small></div></div><div class="table-scroll"><table class="generic-table"><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>业务模块</th><th>事项编号</th></tr></thead><tbody>${state.audit.slice(0, 100).map((item) => `<tr><td>${esc(new Date(item.createdAt).toLocaleString("zh-CN"))}</td><td>${esc(item.actor)}</td><td>${esc(item.action)}</td><td>${esc(item.kind || "系统")}</td><td>${esc(item.entityId || "—")}</td></tr>`).join("")}</tbody></table></div></section><section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>MES / ERP 连接</h2><small>权威数据源边界</small></div><span class="status-pill status-planned">未连接</span></div><div class="integration-detail"><div class="integration-row"><span>ERP</span><span>订单、物料、库存；接入前确认系统产品与只读接口</span></div><div class="integration-row"><span>MES</span><span>工单、生产进度、工序与质量；接入前确认数据字典与业务主键</span></div></div><div class="panel-note">接口地址、认证方式和映射规则尚未提供，当前不会伪造外部系统数据或进行写回。</div></section>`;
+}
+function render() {
+  document.getElementById("breadcrumbCurrent").textContent = ROUTES[state.view].label;
+  document.querySelectorAll(".nav-item[data-view]").forEach((item) => item.classList.toggle("active", item.dataset.view === state.view));
+  document.title = `${ROUTES[state.view].label} · 织造云制造运营平台`;
+  const content = state.view === "home" ? dashboard() : state.view === "settings" ? settingsView() : state.view === "tools" ? `${heading("效率工具", "常用模板与数据导出。")}<section class="panel generic-panel"><div class="panel-head"><div class="panel-title"><h2>业务模板</h2></div></div><div class="activity-list"><div class="activity-row"><span class="activity-icon">▤</span><div class="activity-copy"><strong>交付计划模板</strong><small>基于交付管理列表创建并跟踪节点</small></div><button class="row-action" data-view="delivery">前往交付管理</button></div><div class="activity-row"><span class="activity-icon">◇</span><div class="activity-copy"><strong>质量整改闭环</strong><small>记录原因、整改措施与复验结论</small></div><button class="row-action" data-view="quality">前往质量管理</button></div></div></section>` : `${heading(ROUTES[state.view].label, "按业务事项维护责任人、期限、状态并保留操作记录。")}${table(state.view, state.data[state.view] || [])}`;
+  document.getElementById("pageContent").innerHTML = content;
+  document.querySelector(".profile-copy strong").textContent = state.user.name;
+  document.querySelector(".avatar").textContent = state.user.name.slice(0, 1);
+  document.querySelector(".profile-copy small").textContent = ({ admin: "系统管理员", manager: "管理者", member: "协作人员", delivery: "交付负责人", quality: "质量人员" })[state.user.role];
+  document.querySelector(".workspace-switcher strong").textContent = state.user.organization;
+  const taskCount = document.querySelector('.nav-item[data-view="tasks"] .nav-count'); if (taskCount && state.data.tasks) taskCount.textContent = state.data.tasks.filter((item) => item.state !== "已完成").length;
+  const qualityCount = document.querySelector('.nav-item[data-view="quality"] .nav-count'); if (qualityCount && state.data.quality) qualityCount.textContent = state.data.quality.filter((item) => item.status !== "已关闭").length;
+  document.querySelector(".sidebar-footer").innerHTML = `<span class="footer-dot"></span>${esc(state.user.organization)}<button class="row-action" data-action="logout">退出</button>`;
+}
 
-render();
+function openDialog(kind, item = {}) {
+  const schema = SCHEMAS[kind]; if (!schema) return;
+  document.getElementById("appDialog")?.remove();
+  const dialog = document.createElement("dialog"); dialog.id = "appDialog"; dialog.className = "task-dialog";
+  const fields = schema.fields.map(([name, label, type, options]) => {
+    const required = options === true; const choices = Array.isArray(options) ? options : [];
+    let input = type === "textarea" ? `<textarea name="${name}" rows="4" ${required ? "required" : ""}>${esc(item[name] || "")}</textarea>` : type === "select" ? `<select name="${name}">${choices.map((option) => `<option value="${esc(option)}" ${(item[name] || choices[0]) === option ? "selected" : ""}>${esc(option)}</option>`).join("")}</select>` : name === "owner" ? `<select name="owner" ${required ? "required" : ""}>${state.people.map((person) => `<option value="${esc(person.name)}" ${(item.owner || state.user.name) === person.name ? "selected" : ""}>${esc(person.name)} · ${esc(({ admin: "管理员", manager: "管理者", member: "协作人员", delivery: "交付负责人", quality: "质量人员" })[person.role])}</option>`).join("")}</select>` : name === "project" ? `<select name="project"><option value="">暂不关联</option>${(state.data.projects || []).map((project) => `<option value="${esc(project.title)}" ${item.project === project.title ? "selected" : ""}>${esc(project.title)}</option>`).join("")}</select>` : `<input name="${name}" type="${type}" value="${type === "file" ? "" : esc(item[name] ?? "")}" ${required ? "required" : ""} ${type === "number" ? 'min="0" max="100"' : ""} />`;
+    return `<label class="field-label">${esc(label)}${input}</label>`;
+  }).join("");
+  dialog.innerHTML = `<form id="entityForm"><div class="dialog-heading"><div><span class="eyebrow">${item.id ? "编辑事项" : "创建业务事项"}</span><h2>${item.id ? "编辑" : schema.title}</h2></div><button type="button" class="dialog-close" data-action="close-dialog" aria-label="关闭">×</button></div>${fields}<div class="dialog-actions"><button type="button" class="button button-quiet" data-action="close-dialog">取消</button><button class="button button-primary" type="submit">保存</button></div></form>`;
+  document.body.append(dialog); dialog.showModal();
+  dialog.querySelector("form").addEventListener("submit", async (event) => {
+    event.preventDefault(); const form = event.currentTarget; const save = form.querySelector('[type="submit"]'); save.disabled = true;
+    const values = Object.fromEntries(new FormData(form));
+    try {
+      if (kind === "documents") {
+        const file = values.file; if (!(file instanceof File) || !file.size) throw new Error("请选择需要上传的文件"); if (file.size > 20 * 1024 * 1024) throw new Error("文件不能超过 20 MB");
+        const upload = new FormData(); upload.append("file", file); const result = await api("/files", { method: "POST", body: upload }); Object.assign(values, { filename: result.filename, storageKey: result.storageKey, mime: result.mime, size: result.size });
+      }
+      delete values.file; if (values.progress !== undefined) values.progress = Number(values.progress); if (item.version) values.version = item.version;
+      await api(`/${kind}${item.id ? `/${encodeURIComponent(item.id)}` : ""}`, json(item.id ? "PATCH" : "POST", values));
+      dialog.close(); await loadView(state.view); toast(item.id ? "已保存修改" : "已创建并保存");
+    } catch (error) { toast(error.message, true); } finally { save.disabled = false; }
+  });
+}
+function openUserDialog() {
+  const dialog = document.createElement("dialog"); dialog.id = "appDialog"; dialog.className = "task-dialog";
+  dialog.innerHTML = `<form id="userForm"><div class="dialog-heading"><div><span class="eyebrow">账号与权限</span><h2>新建用户</h2></div><button type="button" class="dialog-close" data-action="close-dialog">×</button></div><label class="field-label">登录账号<input name="username" pattern="[a-zA-Z0-9._-]{3,80}" required /></label><label class="field-label">姓名<input name="name" required /></label><label class="field-label">初始密码（至少 12 位）<input name="password" type="password" minlength="12" required /></label><label class="field-label">角色<select name="role"><option value="member">协作人员</option><option value="manager">管理者</option><option value="delivery">交付负责人</option><option value="quality">质量人员</option><option value="admin">系统管理员</option></select></label><div class="dialog-actions"><button type="button" class="button button-quiet" data-action="close-dialog">取消</button><button class="button button-primary">创建账号</button></div></form>`;
+  document.body.append(dialog); dialog.showModal(); dialog.querySelector("form").addEventListener("submit", async (event) => { event.preventDefault(); try { await api("/users", json("POST", Object.fromEntries(new FormData(event.currentTarget)))); dialog.close(); await loadView("settings"); toast("用户已创建"); } catch (error) { toast(error.message, true); } });
+}
+async function openNotifications() {
+  try {
+    const items = await api("/notifications"); const dialog = document.createElement("dialog"); dialog.id = "appDialog"; dialog.className = "task-dialog";
+    dialog.innerHTML = `<div class="dialog-heading"><div><span class="eyebrow">个人提醒</span><h2>通知</h2></div><button class="dialog-close" data-action="close-dialog">×</button></div>${items.length ? `<div class="activity-list">${items.map((item) => `<button class="notification-row ${item.read ? "read" : ""}" data-action="read-notification" data-id="${esc(item.id)}"><strong>${esc(item.title)}</strong><span>${esc(item.body)}</span><small>${esc(new Date(item.createdAt).toLocaleString("zh-CN"))}${item.read ? " · 已读" : " · 点击标记已读"}</small></button>`).join("")}</div>` : `<div class="empty-search">暂无通知</div>`}`;
+    document.body.append(dialog); dialog.showModal();
+  } catch (error) { toast(error.message, true); }
+}
+
+async function action(button) {
+  const name = button.dataset.action; const view = button.dataset.view || state.view; const endpoint = ROUTES[view]?.api;
+  try {
+    if (name === "create") openDialog(endpoint);
+    else if (name === "create-user") openUserDialog();
+    else if (name === "close-dialog") button.closest("dialog")?.close();
+    else if (name === "logout") { await api("/auth/logout", { method: "POST" }); state.user = null; showAuth(); }
+    else if (name === "export") await exportCsv(view);
+    else if (name === "clear-search") { state.query = ""; render(); }
+    else if (name === "edit") { const item = (state.data[view] || []).find((row) => row.id === button.dataset.id); if (item) openDialog(endpoint, item); }
+    else if (name === "delete") { if (!confirm("确定删除这条事项？此操作会记录到审计日志。")) return; await api(`/${endpoint}/${encodeURIComponent(button.dataset.id)}`, { method: "DELETE" }); await loadView(state.view); toast("事项已删除"); }
+    else if (name === "task-state") { const item = state.data.tasks.find((row) => row.id === button.dataset.id); const next = { "待开始": "进行中", "进行中": "已完成", "已完成": "待开始" }[item.state]; await api(`/tasks/${encodeURIComponent(item.id)}`, json("PATCH", { state: next, version: item.version })); await loadView(state.view); toast(`任务状态更新为${next}`); }
+    else if (name === "quality-state") { const item = state.data.quality.find((row) => row.id === button.dataset.id); if (item.status === "待复验") { openDialog("quality", item); return; } const next = { "待处理": "整改中", "整改中": "待复验" }[item.status]; await api(`/quality/${encodeURIComponent(item.id)}`, json("PATCH", { status: next, version: item.version })); await loadView(state.view); toast(`质量问题已进入${next}`); }
+    else if (name === "delivery-progress") { const item = state.data.deliveries.find((row) => row.id === button.dataset.id); const progress = Math.min(100, item.progress + 10); await api(`/deliveries/${encodeURIComponent(item.id)}`, json("PATCH", { progress, status: progress === 100 ? "已交付" : progress >= 90 ? "关注风险" : "正常推进", version: item.version })); await loadView(state.view); toast(`交付进度已更新为 ${progress}%`); }
+    else if (name === "reply") openDialog("comments", { targetKind: button.dataset.kind, targetId: button.dataset.target });
+    else if (name === "add-attachment") { const source = (state.data[view] || []).find((item) => item.id === button.dataset.id); const kind = ({ quality: "quality", delivery: "deliveries", projects: "projects", tasks: "tasks" })[view]; openDialog("documents", { relatedKind: kind, relatedId: source.id, project: source.project || source.title || "" }); }
+    else if (name === "document-version") { const item = state.data.documents.find((row) => row.id === button.dataset.id); openDialog("documents", { title: item.title, project: item.project, relatedKind: item.relatedKind, relatedId: item.relatedId }); }
+    else if (name === "toggle-user") { await api(`/users/${encodeURIComponent(button.dataset.id)}`, json("PATCH", { active: button.dataset.active !== "1" })); await loadView("settings"); toast("账号状态已更新"); }
+    else if (name === "read-notification") { await api(`/notifications/${encodeURIComponent(button.dataset.id)}`, json("PATCH", {})); button.classList.add("read"); button.querySelector("small").textContent = `${new Date().toLocaleString("zh-CN")} · 已读`; const note = state.notifications.find((item) => item.id === button.dataset.id); if (note) note.read = 1; const unread = state.notifications.filter((item) => !item.read).length; document.querySelector(".notification-button").setAttribute("aria-label", `通知（未读 ${unread} 条）`); document.querySelector(".notification-button i").hidden = unread === 0; }
+    else if (name === "change-password") openPasswordDialog();
+  } catch (error) { toast(error.message, true); }
+}
+async function exportCsv(view) {
+  const module = ROUTES[view]?.api; if (!module) throw new Error("当前页面不支持导出"); await api("/audit/export", json("POST", { module }));
+  const data = state.data[view] || []; const headers = fieldsFor(view) || []; const csvCell = (cell) => { let value = String(cell ?? ""); if (/^[\s]*[=+@-]/.test(value)) value = `'${value}`; return `"${value.replaceAll('"', '""')}"`; }; const lines = [headers, ...data.map((item) => toCells(view, item))].map((row) => row.map(csvCell).join(","));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `${ROUTES[view].label}-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(link.href);
+}
+function bindShell() {
+  if (shellBound) return; shellBound = true;
+  document.querySelectorAll(".nav-item[data-view], .integration-link").forEach((button) => { button.onclick = () => loadView(button.dataset.view); });
+  document.getElementById("mobileMenu").onclick = () => document.getElementById("sidebar").classList.toggle("open");
+  document.querySelector(".notification-button").onclick = openNotifications;
+  document.querySelector(".help-button").onclick = () => toast("如需账号权限，请联系系统管理员");
+  document.querySelector(".profile-button").onclick = openPasswordDialog;
+  document.getElementById("globalSearch").oninput = (event) => { state.query = event.target.value; if (!["settings", "tools"].includes(state.view)) render(); };
+  document.addEventListener("click", (event) => {
+    const route = event.target.closest("[data-route], [data-view]"); if (route && !route.matches(".nav-item")) { loadView(route.dataset.route || route.dataset.view); return; }
+    const target = event.target.closest("[data-action]"); if (target) action(target);
+  });
+  document.addEventListener("input", (event) => { if (event.target.id.startsWith("tableSearch-")) { state.query = event.target.value; const id = event.target.id; const pos = event.target.selectionStart; render(); const next = document.getElementById(id); next?.focus(); next?.setSelectionRange(pos, pos); } });
+  document.addEventListener("change", async (event) => { const select = event.target.closest("[data-user-role]"); if (select) { try { await api(`/users/${encodeURIComponent(select.dataset.userRole)}`, json("PATCH", { role: select.value })); toast("角色权限已更新"); } catch (error) { toast(error.message, true); await loadView("settings"); } } });
+  document.addEventListener("submit", async (event) => { if (event.target.id !== "reminderSettings") return; event.preventDefault(); const form = event.target; try { await api("/settings/reminders", json("PUT", { enabled: form.elements.enabled.checked, hoursBefore: Number(form.elements.hoursBefore.value) })); await loadView("settings"); toast("提醒规则已保存"); } catch (error) { toast(error.message, true); } });
+  document.addEventListener("keydown", (event) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); document.getElementById("globalSearch").focus(); } });
+}
+
+function openPasswordDialog() {
+  const dialog = document.createElement("dialog"); dialog.id = "appDialog"; dialog.className = "task-dialog";
+  dialog.innerHTML = `<form><div class="dialog-heading"><div><span class="eyebrow">账号安全</span><h2>修改密码</h2></div><button type="button" class="dialog-close" data-action="close-dialog">×</button></div><label class="field-label">当前密码<input name="currentPassword" type="password" required /></label><label class="field-label">新密码（至少 12 位）<input name="password" type="password" minlength="12" required /></label><div class="dialog-actions"><button type="button" class="button button-quiet" data-action="close-dialog">取消</button><button class="button button-primary">修改密码</button></div></form>`;
+  document.body.append(dialog); dialog.showModal(); dialog.querySelector("form").addEventListener("submit", async (event) => { event.preventDefault(); try { await api("/auth/password", json("POST", Object.fromEntries(new FormData(event.currentTarget)))); dialog.close(); state.user = null; showAuth("密码已修改，请使用新密码登录"); } catch (error) { toast(error.message, true); } });
+}
+
+bindShell();
+api("/auth/me").then(({ user }) => { state.user = user; return startApp(); }).catch(() => showAuth());
