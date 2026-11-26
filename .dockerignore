@@ -1,0 +1,11 @@
+.git
+.env
+data
+node_modules
+backend/target
+target
+tests
+docs
+README.md
+产品设计文档.md
+AGENT.md

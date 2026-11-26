@@ -1,66 +1,56 @@
 # 制造业务工作台
 
-可部署的制造业务协同工作台，提供服务端 REST API、SQLite 持久化、服务端认证与权限控制、业务审计和附件管理。前端沿用现有工作台视觉，并通过同源 API 读写服务器数据。
+采用现有 HTML/CSS/JavaScript 工作台界面、Java 21 / Spring Boot 3.5 和 PostgreSQL。Spring Boot 提供同源 REST API、身份与角色校验、组织范围、业务状态流转、审计、提醒和文档附件。业务数据通过 Flyway 迁移管理，附件存于独立数据卷。
 
-原技术方案将 Vue、Spring Boot、PostgreSQL 列为建议栈；当前工作区没有 Java/Maven，且原仓库只有静态原型。本次交付采用 Node.js 22.13+、原生 `node:sqlite` 与现有前端实现可直接运行的单实例产品服务，未把该选择描述为 Spring/PostgreSQL 部署。REST API、模块数据边界和迁移决策留在服务端，后续可按企业运行环境迁移到目标栈。
+## 本地构建和测试
 
-## 运行环境
-
-- Node.js 22.13 或更高版本（内置 `node:sqlite`，不需要 npm 依赖）。
-- Docker Compose 用于容器部署；生产附件扫描使用 ClamAV 服务。
-
-## 本地启动
+需要 Java 21、Maven 3.9+。后端测试使用临时 H2 数据库，不需要运行 PostgreSQL：
 
 ```powershell
-npm start
+mvn test
 ```
 
-打开 `http://localhost:3000`。首次进入会要求创建首位管理员账号、密码及组织名称。业务库和附件默认保存在仓库下的 `data/` 目录；可通过 `WORKBENCH_DATA_DIR` 指定其他位置。首次管理员初始化只允许执行一次，之后只能通过管理员在“系统设置”创建账号。
+运行完整服务需要 PostgreSQL。设置 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD` 后启动：
 
 ```powershell
-$env:WORKBENCH_DATA_DIR = 'D:\workbench-data'
-$env:PORT = '3000'
-npm start
+mvn -pl backend spring-boot:run
 ```
 
-本地开发运行时允许扩展名受限的附件上传，但不会进行病毒扫描。生产环境在未配置扫描服务时会拒绝附件上传。
+首次访问会引导创建首位系统管理员。其他账号由管理员在“系统设置”创建。默认本地 Cookie 不启用 Secure；生产部署必须在 HTTPS 反向代理后设置 `COOKIE_SECURE=true`。
 
-## 容器部署
+## Docker Compose 部署
+
+1. 将 `.env.example` 复制为 `.env`，设置强随机 `POSTGRES_PASSWORD`。
+2. 配置企业 HTTPS 反向代理，外部请求转发到本机 `127.0.0.1:3000`。
+3. 启动服务：
 
 ```powershell
 docker compose up -d --build
 ```
 
-服务只绑定到本机 `127.0.0.1:3000`。在前面配置企业 HTTPS 反向代理后再对员工开放访问。Compose 同时启动 ClamAV；附件在保存前扫描，单文件上限 20 MB。ClamAV 首次更新病毒库可能需要一些时间，扫描服务可用前附件上传会返回服务不可用。
+Compose 包含 Spring Boot 应用、PostgreSQL 17 和 ClamAV。附件扫描服务未就绪时，上传会被拒绝。数据库与附件分别保存在 `postgres-data` 和 `workbench-files` 卷中；上线前应配置卷备份并验证恢复。
 
-数据库和附件保存在 `workbench-data` 命名卷。生产运维应定期备份该卷、测试恢复，并遵守企业的数据留存、TLS、日志和灾备要求。
+当前 Docker Engine 服务停止，因此本次完成了 Java/H2 集成验证，但无法在本机执行 Compose 构建或 PostgreSQL 容器联调。
 
-## 账号、权限和数据边界
+## 模块与权限
 
-- 角色包括系统管理员、管理者、协作人员、交付负责人和质量人员。
-- 用户、业务记录、文件下载和审计日志按工作空间组织隔离；管理角色可按模块读写，管理员可维护用户、角色和审计记录。
-- 登录密码使用 scrypt 哈希；登录会话使用随机令牌、HttpOnly、SameSite Strict Cookie，生产模式启用 Secure Cookie。连续失败登录会限流。
-- 任务、项目、交付、质量问题、日程、计划、记录、资料和评论通过 `/api/v1` 接口维护。关键变更保留审计记录，更新支持版本冲突检查。
-- 管理员可配置到期提醒提前时间；任务、计划、交付与质量事项由服务端定时扫描并向负责人发送一次站内提醒。
-- 资料支持按业务事项关联、附件版本链、组织授权下载和上传/下载审计。生产环境 Compose 必须使用 ClamAV，扫描服务不可用时会拒绝上传。
-- 附件文件不直接公开，下载前检查登录身份、组织和资料登记记录。
-- 工作台不写入 MES/ERP。现有方案未提供工厂系统产品、认证、接口和数据字典，因此连接状态明确显示待评估，接口适配需在业务确认后实现。
+- 模块：任务、项目、交付、质量问题、日程、计划、工作记录、文档、协作评论、个人通知。
+- 角色：系统管理员、管理者、协作人员、交付负责人、质量人员。
+- 管理员可维护账号、角色、提醒规则并查看审计日志；业务接口依据角色和组织执行服务端校验。
+- 任务、质量问题和交付状态由服务端验证；更新使用乐观锁版本号。
+- 文档附件限制类型和 20 MB 大小，生产环境上传前进行 ClamAV 扫描；下载要求登录并校验组织和文档登记。
+- 导出、登录、密码修改、账号权限变化及业务状态修改会写入审计。
 
-## 检查
+## MES / ERP
 
-```powershell
-npm test
-```
+当前设计材料未给出工厂系统产品、认证协议、接口、数据主键或字段映射。本版本保留只读集成边界和待评估状态，不伪造外部数据、不回写工厂系统。确定首个试点接口后再实现适配器。
 
-测试会在系统临时目录创建独立数据库和附件目录，启动真实 HTTP 服务并在结束时清理。
+## 配置参考
 
-## REST 接口概要
+- `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD`
+- `WORKBENCH_FILE_DIR`：附件目录
+- `CLAMAV_HOST` / `CLAMAV_PORT` / `WORKBENCH_SCAN_REQUIRED`
+- `COOKIE_SECURE`：HTTPS 部署时设为 `true`
+- `DB_POOL_SIZE`：数据库连接池上限
 
-- `GET /api/v1/health`：健康状态。
-- `GET/POST /api/v1/setup`：读取初始化状态，创建首位管理员。
-- `POST /api/v1/auth/login`、`POST /api/v1/auth/logout`、`GET /api/v1/auth/me`、`POST /api/v1/auth/password`：会话与账号安全。
-- `GET/POST /api/v1/{tasks,projects,deliveries,quality,events,plans,records,documents,comments}`：业务事项列表和创建。
-- `GET/PATCH/DELETE /api/v1/{module}/{id}`：业务事项读取、更新、删除。
-- `POST /api/v1/files`、`GET /api/v1/files/{storageKey}`：受控附件上传和下载。
-- `GET/PATCH /api/v1/notifications`：本人通知。
-- `GET/POST/PATCH /api/v1/users` 和 `GET /api/v1/audit`：管理员用户与审计管理。
+REST 接口使用 `/api/v1` 版本路径；业务资源支持列表、创建、读取、更新和删除。完整请求/响应字段由各模块控制器和业务校验定义。
