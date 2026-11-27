@@ -150,6 +150,9 @@ body::after { width: 48vw; height: 48vw; right: -16vw; bottom: -24vw; background
 
 /* Droplet filter capsules: options bloom out, selection melts them back */
 .view-filters { display: flex; align-items: center; gap: 10px; padding: 0 19px 15px; }
+.module-table { overflow: visible; }
+.module-table::before { border-radius: inherit; }
+.module-table > .panel-head { z-index: 6; }
 .filter-waterdrop { position: relative; z-index: 4; }
 .filter-capsule {
   height: 35px; display: flex; align-items: center; gap: 9px; padding: 0 11px; border: 1px solid rgba(255,255,255,.21); border-radius: 999px;
