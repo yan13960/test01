@@ -3,7 +3,7 @@ WORKDIR /workspace
 COPY pom.xml ./pom.xml
 COPY backend/pom.xml ./backend/pom.xml
 COPY backend/src ./backend/src
-COPY index.html app.js styles.css ./
+COPY index.html app.js styles.css glass.css ./
 RUN mvn -B -ntp -f pom.xml -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine

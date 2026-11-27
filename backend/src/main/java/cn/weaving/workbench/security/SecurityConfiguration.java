@@ -21,7 +21,7 @@ public class SecurityConfiguration {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/index.html", "/app.js", "/styles.css", "/api/v1/health", "/api/v1/setup", "/api/v1/auth/login", "/actuator/health").permitAll()
+                .requestMatchers("/", "/index.html", "/app.js", "/styles.css", "/glass.css", "/api/v1/health", "/api/v1/setup", "/api/v1/auth/login", "/actuator/health").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) -> writeError(response, 401, "登录状态已失效，请重新登录"))

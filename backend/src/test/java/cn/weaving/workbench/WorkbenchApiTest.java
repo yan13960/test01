@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @SpringBootTest(properties = "workbench.reminders.scan-interval-ms=3600000")
 @AutoConfigureMockMvc
@@ -27,6 +28,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class WorkbenchApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
+
+    @Test
+    void publicShellAndGlassStylesLoadBeforeLogin() throws Exception {
+        mvc.perform(get("/index.html")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("glass.css")));
+        mvc.perform(get("/glass.css")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString(".module-dock")));
+    }
 
     @Test
     void setupLoginRoleScopeAndQualityWorkflow() throws Exception {

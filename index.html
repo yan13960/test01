@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#101b34" />
     <title>织造云 · 制造业务工作台</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="glass.css" />
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -42,9 +43,9 @@
       <main class="main-area">
         <header class="topbar">
           <button class="mobile-menu" id="mobileMenu" aria-label="打开导航">☰</button>
-          <div class="breadcrumbs"><span>华东制造中心</span><span class="crumb-sep">/</span><strong id="breadcrumbCurrent">日常工作</strong></div>
+          <div class="topbar-start"><a class="top-brand" href="#home" data-route="home" aria-label="织造云首页"><span class="brand-mark">织</span><span>织造云</span></a><div class="breadcrumbs"><span>华东制造中心</span><span class="crumb-sep">/</span><strong id="breadcrumbCurrent">日常工作</strong></div></div>
           <div class="topbar-actions">
-            <label class="search-box"><span>⌕</span><input id="globalSearch" type="search" placeholder="搜索任务、项目、交付..." aria-label="搜索任务、项目、交付" /><kbd>⌘ K</kbd></label>
+            <button class="search-box command-trigger" id="commandTrigger" type="button" aria-haspopup="dialog"><span>⌕</span><span class="command-hint">搜索任务、项目、交付...</span><kbd>⌘ K</kbd></button>
             <button class="icon-button help-button" aria-label="帮助">?</button>
             <button class="icon-button notification-button" aria-label="通知">♧<i></i></button>
             <div class="top-divider"></div>
@@ -53,7 +54,16 @@
         </header>
         <div class="page-content" id="pageContent" aria-live="polite"></div>
       </main>
+      <nav class="module-dock" id="moduleDock" aria-label="工作台模块" role="toolbar"></nav>
     </div>
+    <dialog class="command-palette" id="commandPalette" aria-label="命令面板">
+      <div class="command-shell">
+        <div class="command-search-row"><span class="command-search-icon">⌕</span><input id="commandInput" type="search" autocomplete="off" placeholder="搜索模块、任务、项目或业务事项..." aria-label="搜索并跳转" /><kbd>ESC</kbd></div>
+        <div class="command-caption"><span>快速跳转</span><span>↑ ↓ 选择 · Enter 打开</span></div>
+        <div class="command-results" id="commandResults" role="listbox" aria-label="搜索结果"></div>
+        <div class="command-footer"><span><kbd>⌘ K</kbd> 打开命令面板</span><span>织造云工作台</span></div>
+      </div>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
