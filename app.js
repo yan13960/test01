@@ -26,10 +26,56 @@ const FILTERS = {
   documents: [["all", "全部资料"], ["recent", "最近 7 天"], ["older", "更早资料"]],
   collaboration: [["all", "全部评论"], ["recent", "最近 7 天"], ["older", "更早评论"]],
 };
-const state = { user: null, view: "home", data: {}, users: [], people: [], audit: [], config: { reminders: { enabled: true, hoursBefore: 24 } }, queries: {}, filters: {}, focusedView: null, focusOrigin: null, commandResults: [], commandActiveIndex: 0 };
+const state = { user: null, view: "home", data: {}, users: [], people: [], audit: [], config: { reminders: { enabled: true, hoursBefore: 24 } }, queries: {}, filters: {}, focusedView: null, focusOrigin: null, focusDepth: 0, commandResults: [], commandActiveIndex: 0 };
 let shellBound = false;
+const NAVIGATION_STATE_KEY = "__weavingCloudWorkbench";
+let navigationRestoreTimer = 0;
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const API = "/api/v1";
+
+function navigationEntry(view, focusedView, focusOrigin, flags = {}) {
+  return { [NAVIGATION_STATE_KEY]: 1, view, focusedView, focusOrigin, focusDepth: focusedView ? 1 : 0, ...flags };
+}
+function initializeWorkbenchHistory() {
+  if (window.history.state?.[NAVIGATION_STATE_KEY] === 1) return;
+  window.history.replaceState(navigationEntry("home", null, null, { boundary: true }), "", window.location.href);
+  window.history.pushState(navigationEntry("home", null, null, { guard: true }), "", window.location.href);
+}
+function restoreNavigationEntry(entry) {
+  if (!state.user) return;
+  const view = ROUTES[entry.view] ? entry.view : "home";
+  const focusedView = ROUTES[entry.focusedView] ? entry.focusedView : null;
+  const focusOrigin = ROUTES[entry.focusOrigin] ? entry.focusOrigin : null;
+  const apply = () => {
+    state.view = view;
+    state.focusedView = focusedView;
+    state.focusOrigin = focusOrigin;
+    state.focusDepth = Math.max(0, Number(entry.focusDepth) || 0);
+    loadView(view);
+  };
+  window.clearTimeout(navigationRestoreTimer);
+  if (state.focusedView && !focusedView) {
+    document.getElementById("moduleStage")?.classList.add("is-collapsing");
+    navigationRestoreTimer = window.setTimeout(apply, 240);
+  } else apply();
+}
+function handleWorkbenchPopState(event) {
+  const entry = event.state;
+  if (!entry || entry[NAVIGATION_STATE_KEY] !== 1) {
+    const guard = navigationEntry(state.view, state.focusedView, state.focusOrigin, { guard: true });
+    window.history.pushState(guard, "", window.location.href);
+    restoreNavigationEntry(guard);
+    return;
+  }
+  restoreNavigationEntry(entry);
+  if (entry.boundary) {
+    window.setTimeout(() => {
+      if (window.history.state?.[NAVIGATION_STATE_KEY] === 1 && window.history.state.boundary) {
+        window.history.pushState(navigationEntry(entry.view, entry.focusedView, entry.focusOrigin, { guard: true }), "", window.location.href);
+      }
+    }, 0);
+  }
+}
 
 async function api(path, options = {}) {
   const response = await fetch(`${API}${path}`, { credentials: "same-origin", ...options, headers: { ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...options.headers } });
@@ -62,6 +108,13 @@ function showAuth(message = "") {
 
 async function startApp() {
   const result = await api("/auth/me"); state.user = result.user;
+  const savedNavigation = window.history.state;
+  if (savedNavigation?.[NAVIGATION_STATE_KEY] === 1) {
+    state.view = ROUTES[savedNavigation.view] ? savedNavigation.view : "home";
+    state.focusedView = ROUTES[savedNavigation.focusedView] ? savedNavigation.focusedView : null;
+    state.focusOrigin = ROUTES[savedNavigation.focusOrigin] ? savedNavigation.focusOrigin : null;
+    state.focusDepth = Math.max(0, Number(savedNavigation.focusDepth) || 0);
+  }
   state.people = await api("/people");
   document.querySelector(".app-shell").hidden = false; document.getElementById("authScreen")?.remove();
   await loadView(state.view); bindShell();
@@ -233,14 +286,24 @@ function render() {
 
 async function openModule(view) {
   if (!ROUTES[view]) return;
+  if (state.focusedView === view && state.view === view) return;
+  window.clearTimeout(navigationRestoreTimer);
   if (!state.focusedView) state.focusOrigin = state.view;
-  state.focusedView = view; await loadView(view);
+  state.focusDepth = state.focusedView ? state.focusDepth + 1 : 1;
+  state.focusedView = view; state.view = view;
+  window.history.pushState(navigationEntry(state.view, state.focusedView, state.focusOrigin, { focusDepth: state.focusDepth }), "", window.location.href);
+  await loadView(view);
 }
 function closeModule() {
   if (!state.focusedView) return;
+  if (window.history.state?.[NAVIGATION_STATE_KEY] === 1) {
+    const depth = Math.max(1, Number(window.history.state.focusDepth) || state.focusDepth || 1);
+    window.history.go(-depth);
+    return;
+  }
   const origin = state.focusOrigin || "home", stage = document.getElementById("moduleStage");
   stage?.classList.add("is-collapsing");
-  window.setTimeout(() => { state.focusedView = null; state.focusOrigin = null; loadView(origin); }, 240);
+  window.setTimeout(() => { state.focusedView = null; state.focusOrigin = null; state.focusDepth = 0; loadView(origin); }, 240);
 }
 function highlightedText(value, query) {
   const text = String(value ?? ""), start = text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
@@ -365,6 +428,7 @@ async function exportCsv(view) {
 }
 function bindShell() {
   if (shellBound) return; shellBound = true;
+  window.addEventListener("popstate", handleWorkbenchPopState);
   document.getElementById("mobileMenu").onclick = () => document.getElementById("sidebar").classList.toggle("open");
   document.querySelector(".notification-button").onclick = openNotifications;
   document.querySelector(".help-button").onclick = () => toast("如需账号权限，请联系系统管理员");
@@ -399,5 +463,6 @@ function openPasswordDialog() {
   document.body.append(dialog); dialog.showModal(); dialog.querySelector("form").addEventListener("submit", async (event) => { event.preventDefault(); try { await api("/auth/password", json("POST", Object.fromEntries(new FormData(event.currentTarget)))); dialog.close(); state.user = null; showAuth("密码已修改，请使用新密码登录"); } catch (error) { toast(error.message, true); } });
 }
 
+initializeWorkbenchHistory();
 bindShell();
 api("/auth/me").then(({ user }) => { state.user = user; return startApp(); }).catch(() => showAuth());
