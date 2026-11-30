@@ -1,0 +1,12 @@
+{
+  "name": "weaving-cloud-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "制造业务工作台前端与自动化测试",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
