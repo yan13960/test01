@@ -347,3 +347,5 @@ body::after { width: 48vw; height: 48vw; right: -16vw; bottom: -24vw; background
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.nav-count[hidden], .nav-dot[hidden] { display: none; }

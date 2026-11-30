@@ -17,17 +17,17 @@
           <span class="brand-mark">织</span>
           <span class="brand-copy"><strong>织造云</strong><small>制造运营平台</small></span>
         </a>
-        <div class="workspace-switcher"><span class="workspace-icon">工</span><span><small>当前工作空间</small><strong>华东制造中心</strong></span><span class="chevron">⌄</span></div>
+        <div class="workspace-switcher"><span class="workspace-icon">工</span><span><small>当前工作空间</small><strong></strong></span><span class="chevron">⌄</span></div>
         <nav class="main-nav" aria-label="主导航">
           <p class="nav-caption">工作空间</p>
           <button class="nav-item active" data-view="home"><span class="nav-icon">◫</span>日常工作</button>
-          <button class="nav-item" data-view="tasks"><span class="nav-icon">☑</span>任务管理 <span class="nav-count">8</span></button>
+          <button class="nav-item" data-view="tasks"><span class="nav-icon">☑</span>任务管理 <span class="nav-count" hidden></span></button>
           <button class="nav-item" data-view="calendar"><span class="nav-icon">▦</span>日程安排</button>
           <button class="nav-item" data-view="plans"><span class="nav-icon">▤</span>工作计划</button>
           <button class="nav-item" data-view="projects"><span class="nav-icon">◧</span>项目进度</button>
           <p class="nav-caption nav-caption-spaced">业务管理</p>
-          <button class="nav-item" data-view="delivery"><span class="nav-icon">▣</span>交付管理 <span class="nav-dot"></span></button>
-          <button class="nav-item" data-view="quality"><span class="nav-icon">◇</span>质量管理 <span class="nav-count warning">5</span></button>
+          <button class="nav-item" data-view="delivery"><span class="nav-icon">▣</span>交付管理 <span class="nav-dot" hidden></span></button>
+          <button class="nav-item" data-view="quality"><span class="nav-icon">◇</span>质量管理 <span class="nav-count warning" hidden></span></button>
           <p class="nav-caption nav-caption-spaced">协作与资源</p>
           <button class="nav-item" data-view="records"><span class="nav-icon">▧</span>日常记录</button>
           <button class="nav-item" data-view="documents"><span class="nav-icon">▱</span>文档资料</button>
@@ -37,20 +37,20 @@
         <div class="sidebar-bottom">
           <div class="integration-card"><div class="integration-top"><span class="integration-symbol">↗</span><span class="status-pill status-planned">规划中</span></div><strong>工厂系统连接</strong><p>连接 MES 与 ERP，打通生产和经营数据</p><button data-view="settings" class="integration-link">查看集成规划 <span>→</span></button></div>
           <button class="nav-item settings-item" data-view="settings"><span class="nav-icon">⚙</span>系统设置</button>
-          <div class="sidebar-footer"><span class="footer-dot"></span>所有数据已同步 <span>刚刚</span></div>
+          <div class="sidebar-footer"></div>
         </div>
       </aside>
 
       <main class="main-area">
         <header class="topbar">
           <button class="mobile-menu" id="mobileMenu" aria-label="打开导航">☰</button>
-          <div class="topbar-start"><a class="top-brand" href="#home" data-route="home" aria-label="织造云首页"><span class="brand-mark">织</span><span>织造云</span></a><div class="breadcrumbs"><span>华东制造中心</span><span class="crumb-sep">/</span><strong id="breadcrumbCurrent">日常工作</strong></div></div>
+          <div class="topbar-start"><a class="top-brand" href="#home" data-route="home" aria-label="织造云首页"><span class="brand-mark">织</span><span>织造云</span></a><div class="breadcrumbs"><span></span><span class="crumb-sep">/</span><strong id="breadcrumbCurrent">日常工作</strong></div></div>
           <div class="topbar-actions">
             <button class="search-box command-trigger" id="commandTrigger" type="button" aria-haspopup="dialog"><span>⌕</span><span class="command-hint">搜索任务、项目、交付...</span><kbd>⌘ K</kbd></button>
             <button class="icon-button help-button" aria-label="帮助">?</button>
             <button class="icon-button notification-button" aria-label="通知">♧<i></i></button>
             <div class="top-divider"></div>
-            <button class="profile-button"><span class="avatar avatar-indigo">林</span><span class="profile-copy"><strong>林晓敏</strong><small>交付运营</small></span><span class="chevron">⌄</span></button>
+            <button class="profile-button" aria-label="账号与密码"><span class="avatar avatar-indigo"></span><span class="profile-copy"><strong></strong><small></small></span><span class="chevron">⌄</span></button>
           </div>
         </header>
         <div class="page-content" id="pageContent" aria-live="polite"></div>

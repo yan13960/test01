@@ -294,8 +294,12 @@ function render() {
   document.querySelector(".profile-copy small").textContent = ({ admin: "系统管理员", manager: "管理者", member: "协作人员", delivery: "交付负责人", quality: "质量人员" })[state.user.role];
   document.querySelector(".workspace-switcher strong").textContent = state.user.organization;
   document.querySelector(".breadcrumbs > span:first-child").textContent = state.user.organization;
-  const taskCount = document.querySelector('.nav-item[data-view="tasks"] .nav-count'); if (taskCount && state.data.tasks) taskCount.textContent = state.data.tasks.filter((item) => item.state !== "已完成").length;
-  const qualityCount = document.querySelector('.nav-item[data-view="quality"] .nav-count'); if (qualityCount && state.data.quality) qualityCount.textContent = state.data.quality.filter((item) => item.status !== "已关闭").length;
+  const taskCount = document.querySelector('.nav-item[data-view="tasks"] .nav-count');
+  if (taskCount && Array.isArray(state.data.tasks)) { const count = state.data.tasks.filter((item) => item.state !== "已完成").length; taskCount.textContent = count; taskCount.hidden = count === 0; }
+  const qualityCount = document.querySelector('.nav-item[data-view="quality"] .nav-count');
+  if (qualityCount && Array.isArray(state.data.quality)) { const count = state.data.quality.filter((item) => item.status !== "已关闭").length; qualityCount.textContent = count; qualityCount.hidden = count === 0; }
+  const deliveryDot = document.querySelector('.nav-item[data-view="delivery"] .nav-dot');
+  if (deliveryDot && Array.isArray(state.data.deliveries)) deliveryDot.hidden = !state.data.deliveries.some((item) => item.status === "关注风险");
   document.querySelector(".sidebar-footer").innerHTML = `<span class="footer-dot"></span>${esc(state.user.organization)}<button class="row-action" data-action="logout">退出</button>`;
   renderDock(); bindGlassTilt();
 }
