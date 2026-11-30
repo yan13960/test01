@@ -1,24 +1,30 @@
 /* Warm terracotta glass surface */
 :root {
   color-scheme: dark;
-  font-family: Inter, Arial, "Microsoft YaHei", sans-serif;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-size: 16px;
   color: #f6e9df;
   background: #4a2c29;
   --terra: #d87959;
   --terra-light: #f0b091;
   --ink: #fbefe6;
-  --muted: #c0aaa0;
+  --muted: #d8c6bb;
   --glass-line: rgba(255, 250, 245, .2);
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; font-size: 16px; }
 body {
   min-height: 100vh;
   overflow-x: hidden;
   color: var(--ink);
   background: linear-gradient(145deg, #a25c48 0%, #765047 32%, #343136 100%);
   background-attachment: fixed;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: .01em;
 }
+button, input, select, textarea { font-family: inherit; }
 body::before, body::after {
   content: ""; position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; filter: blur(80px); opacity: .66;
 }
@@ -349,3 +355,102 @@ body::after { width: 48vw; height: 48vw; right: -16vw; bottom: -24vw; background
 }
 
 .nav-count[hidden], .nav-dot[hidden] { display: none; }
+
+/* Readability layer: larger type, stronger contrast and more generous line rhythm. */
+.topbar { height: 84px; }
+.top-brand { font-size: 17px; }
+.breadcrumbs { color: rgba(255,245,237,.8); font-size: 14px; }
+.command-hint { color: rgba(255,248,241,.9); font-size: 14px; line-height: 1.4; }
+.search-box { width: 320px; height: 44px; }
+.search-box kbd, .command-shell kbd, .focus-close kbd { font-size: 11px; }
+.profile-copy strong { font-size: 14px; line-height: 1.25; }
+.profile-copy small { color: rgba(255,244,235,.82); font-size: 12px; line-height: 1.3; }
+.module-stage { min-height: calc(100vh - 140px); }
+.module-focus-bar { min-height: 32px; color: #ead7cc; font-size: 13px; line-height: 1.5; }
+.module-focus-bar.ambient { color: rgba(255,244,235,.72); }
+.focus-hint { color: rgba(255,244,235,.68); font-size: 12px; }
+.focus-close { padding: 8px 12px; font-size: 12px; }
+.eyebrow { color: #f0b79a; font-size: 12px; font-weight: 650; }
+.page-heading h1 { font-size: clamp(30px, 2.5vw, 40px); font-weight: 700; line-height: 1.22; }
+.page-heading p { max-width: 880px; color: #dfcdc3; font-size: 15px; line-height: 1.7; }
+.button, .date-chip { height: 42px; padding-inline: 15px; font-size: 13px; font-weight: 650; }
+.kpi-card { min-height: 132px; padding: 21px 22px; }
+.kpi-head { color: #ead9cf; font-size: 14px; font-weight: 650; line-height: 1.45; }
+.kpi-unit { color: #dfcdc3; font-size: 13px; line-height: 1.45; }
+.kpi-value { font-size: 36px; line-height: 1.15; }
+.kpi-foot { color: #d8c6bb; font-size: 13px; line-height: 1.55; }
+.panel-head { padding: 19px 21px 14px; }
+.panel-title h2 { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.panel-title small { color: #d7c4ba; font-size: 13px; line-height: 1.5; }
+.text-link, .row-action { font-size: 13px; font-weight: 650; line-height: 1.5; }
+.task-table th, .generic-table th { color: #dbc8be; font-size: 13px; font-weight: 650; line-height: 1.5; }
+.task-table td, .generic-table td { color: #f0e1d8; font-size: 14px; line-height: 1.6; padding: 13px 16px; }
+.task-name-cell strong, .generic-table td strong { font-size: 14px; line-height: 1.5; }
+.task-name-cell small { color: #d2beb3; font-size: 12px; line-height: 1.5; }
+.generic-table { min-width: 860px; }
+.module-table.is-compact .generic-table { min-width: 760px; }
+.empty-search { color: #dfccc2; font-size: 14px; line-height: 1.7; }
+.panel-note { color: #d7c4ba; font-size: 13px; line-height: 1.65; }
+.integration-row, .integration-detail { color: #ecdbd1; font-size: 14px; line-height: 1.65; }
+.status-pill { padding: 5px 9px; font-size: 12px; line-height: 1.35; }
+.integration-status { font-size: 12px; font-weight: 650; }
+.system-entry-copy h2 { font-size: 24px; line-height: 1.35; }
+.system-entry-copy p { color: #dfcdc3; font-size: 14px; line-height: 1.7; }
+.system-entry-note { color: rgba(255,242,234,.75); font-size: 13px; line-height: 1.6; }
+.view-filters { flex-wrap: wrap; padding: 0 21px 17px; }
+.filter-capsule { height: 41px; padding-inline: 13px; }
+.filter-label, .filter-count, .filter-option, .filter-option small { font-size: 13px; line-height: 1.4; }
+.filter-option { height: 42px; padding-inline: 12px; }
+.filter-options { min-width: 220px; }
+.table-search-wrap { height: 41px; max-width: 420px; padding-inline: 13px; }
+.table-search { font-size: 14px; }
+.table-search::placeholder { color: #d4c1b7; }
+.command-search-row input { font-size: 17px; }
+.command-search-row input::placeholder { color: #d2beb3; }
+.command-caption { color: #dfccc2; font-size: 12px; line-height: 1.5; }
+.command-caption span:last-child, .command-footer { color: #cdb8ad; }
+.command-result { min-height: 68px; padding: 10px 12px; }
+.command-result-copy strong { font-size: 15px; line-height: 1.45; }
+.command-result-copy small { color: #d5c0b5; font-size: 13px; line-height: 1.45; }
+.command-empty { color: #dfccc2; font-size: 14px; line-height: 1.7; }
+.command-footer { font-size: 12px; line-height: 1.5; }
+.dock-tip { font-size: 13px; line-height: 1.4; }
+.dialog-heading h2 { font-size: 24px; line-height: 1.35; }
+.field-label { color: #ecd9cf; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.field-label input, .field-label select { height: 44px; font-size: 15px; }
+.field-label textarea { min-height: 96px; font-size: 15px; line-height: 1.6; }
+.field-label input::placeholder, .field-label textarea::placeholder { color: #d4c0b6; }
+.notification-row { font-size: 14px; line-height: 1.55; }
+.notification-row strong { font-size: 15px; line-height: 1.45; }
+.notification-row small { color: #d0bcb2; font-size: 12px; }
+.settings-form { color: #ecd9cf; font-size: 14px; line-height: 1.6; }
+.settings-form select, .generic-table select { font-size: 13px; }
+.auth-brand strong { font-size: 20px; }
+.auth-brand small, .auth-card > p, .auth-foot { color: #ddc9bf; font-size: 13px; line-height: 1.6; }
+.auth-card h1 { font-size: 29px; line-height: 1.3; }
+.toast { font-size: 14px; line-height: 1.5; padding: 12px 18px; }
+
+@media (max-width: 680px) {
+  .topbar { height: 68px; }
+  .top-brand { font-size: 15px; }
+  .breadcrumbs { color: rgba(255,245,237,.84); font-size: 12px; }
+  .page-heading h1 { font-size: 28px; }
+  .page-heading p { font-size: 14px; line-height: 1.65; }
+  .button { height: 39px; font-size: 12px; }
+  .kpi-card { min-height: 112px; padding: 14px; }
+  .kpi-head, .kpi-unit, .kpi-foot { font-size: 12px; }
+  .kpi-value { font-size: 30px; }
+  .panel-title h2 { font-size: 15px; }
+  .panel-title small { font-size: 12px; }
+  .task-table th, .generic-table th { font-size: 12px; }
+  .task-table td, .generic-table td { font-size: 13px; padding: 12px 13px; }
+  .filter-label, .filter-count, .filter-option { font-size: 12px; }
+  .table-search { font-size: 13px; }
+  .dock-tip { font-size: 12px; }
+  .command-search-row input { font-size: 16px; }
+  .command-caption { font-size: 11px; }
+  .command-result-copy strong { font-size: 14px; }
+  .command-result-copy small { font-size: 12px; }
+  .field-label { font-size: 13px; }
+  .field-label input, .field-label select, .field-label textarea { font-size: 14px; }
+}
