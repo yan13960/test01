@@ -22,8 +22,8 @@ const MODULES = [
   ["home", "日常工作", "◫"], ["tasks", "任务管理", "☑"], ["calendar", "日程安排", "▦"], ["plans", "工作计划", "▤"], ["projects", "项目进度", "◧"], ["delivery", "交付管理", "▣"], ["quality", "质量管理", "◇"], ["records", "日常记录", "▧"], ["documents", "文档资料", "▱"], ["collaboration", "协作沟通", "◎"], ["tools", "效率工具", "⠿"], ["settings", "系统设置", "⚙"], ["gpu-monitor", "GPU压测监测看板", MODULE_ICONS.gpu], ["gpu-qc", "GPUQC分析", MODULE_ICONS.analysis], ["erp", "ERP系统管理", MODULE_ICONS.erp], ["mes", "MES系统管理", MODULE_ICONS.mes],
 ];
 const EXTERNAL_MODULES = {
-  "gpu-monitor": { description: "GPU 压测监测看板的访问地址尚未配置。" },
-  "gpu-qc": { description: "GPU QC 分析系统的访问地址尚未配置。" },
+  "gpu-monitor": { description: "GPU 压测监测看板", url: "http://10.0.28.101:8080/" },
+  "gpu-qc": { description: "GPU QC 分析系统", url: "http://10.0.11.156/" },
   erp: { description: "ERP 系统管理的访问地址尚未配置。" },
   mes: { description: "MES 系统管理的访问地址尚未配置。" },
 };
@@ -245,12 +245,13 @@ function dashboard() {
 }
 function externalModuleView(view) {
   const route = ROUTES[view], external = EXTERNAL_MODULES[view], icon = MODULES.find(([key]) => key === view)?.[2] || "↗";
+  const configured = Boolean(external.url);
   return `${heading(route.label, "工作台外部系统入口")}
     <section class="panel system-entry-card">
       <div class="system-entry-icon">${icon}</div>
-      <div class="system-entry-copy"><span class="eyebrow">外部系统</span><h2>${esc(route.label)}</h2><p>${esc(external.description)}</p><span class="status-pill status-planned">访问地址待配置</span></div>
+      <div class="system-entry-copy"><span class="eyebrow">外部系统</span><h2>${esc(route.label)}</h2><p>${esc(external.description)}</p>${configured ? `<span class="status-pill status-ready">已配置</span>` : `<span class="status-pill status-planned">访问地址待配置</span>`}</div>
     </section>
-    <div class="system-entry-note"><strong>入口已添加</strong><span>提供对应系统的访问地址后，即可从此菜单打开实际页面。</span></div>`;
+    <div class="system-entry-note">${configured ? `<strong>访问地址</strong><a class="system-entry-link" href="${esc(external.url)}" target="_blank" rel="noopener noreferrer">${esc(external.url)} ↗</a>` : `<strong>入口已添加</strong><span>提供对应系统的访问地址后，即可从此菜单打开实际页面。</span>`}</div>`;
 }
 function settingsView() {
   if (state.user.role !== "admin") return `${heading("系统设置", "当前角色没有系统管理权限。")}`;

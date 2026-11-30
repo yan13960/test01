@@ -34,8 +34,9 @@ test("the four external systems are available as dock modules with matching rout
 });
 
 test("all external system routes have an explicit not-configured landing state", () => {
-  for (const view of ["gpu-monitor", "gpu-qc", "erp", "mes"]) {
-    assert.match(externalModules[view]?.description || "", /尚未配置。/);
-  }
+  assert.equal(externalModules["gpu-monitor"].url, "http://10.0.28.101:8080/");
+  assert.equal(externalModules["gpu-qc"].url, "http://10.0.11.156/");
+  for (const view of ["erp", "mes"]) assert.match(externalModules[view]?.description || "", /尚未配置。/);
   assert.match(source, /访问地址待配置/);
+  assert.match(source, /target=\"_blank\"/);
 });

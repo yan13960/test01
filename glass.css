@@ -146,6 +146,9 @@ body::after { width: 48vw; height: 48vw; right: -16vw; bottom: -24vw; background
 .system-entry-copy p { margin: 0 0 12px; color: #c6b4ab; font-size: 11px; }
 .system-entry-note { display: flex; align-items: center; gap: 9px; padding: 0 4px; color: rgba(255,235,222,.55); font-size: 10px; }
 .system-entry-note strong { color: #e0aa8f; font-weight: 600; }
+.system-entry-link { color: #f2b494; text-decoration: none; word-break: break-all; }
+.system-entry-link:hover { color: #ffd5bd; text-decoration: underline; }
+.status-ready { color: #9de1c1; background: rgba(93,190,151,.14); }
 .state-badge { background: rgba(255,255,255,.09); }
 .state-badge.doing { color: #c5ceff; background: rgba(126,146,244,.16); }
 .state-badge.waiting { color: #f0c47e; background: rgba(241,190,109,.14); }
