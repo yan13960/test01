@@ -40,29 +40,26 @@ const FILTERS = {
 };
 const state = { user: null, view: "home", data: {}, users: [], people: [], audit: [], config: { reminders: { enabled: true, hoursBefore: 24 } }, queries: {}, filters: {}, focusedView: null, focusOrigin: null, focusDepth: 0, commandResults: [], commandActiveIndex: 0 };
 let shellBound = false;
-const NAVIGATION_STATE_KEY = "__weavingCloudWorkbench";
+const navigationHelpers = window.WeavingNavigation;
+const NAVIGATION_STATE_KEY = navigationHelpers.KEY;
+const navigationEntry = navigationHelpers.createEntry;
+const isValidView = (view) => Boolean(ROUTES[view]);
 let navigationRestoreTimer = 0;
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const API = "/api/v1";
 
-function navigationEntry(view, focusedView, focusOrigin, flags = {}) {
-  return { [NAVIGATION_STATE_KEY]: 1, view, focusedView, focusOrigin, focusDepth: focusedView ? 1 : 0, ...flags };
-}
 function initializeWorkbenchHistory() {
-  if (window.history.state?.[NAVIGATION_STATE_KEY] === 1) return;
-  window.history.replaceState(navigationEntry("home", null, null, { boundary: true }), "", window.location.href);
-  window.history.pushState(navigationEntry("home", null, null, { guard: true }), "", window.location.href);
+  navigationHelpers.initializeHistory(window.history, window.location.href);
 }
 function restoreNavigationEntry(entry) {
   if (!state.user) return;
-  const view = ROUTES[entry.view] ? entry.view : "home";
-  const focusedView = ROUTES[entry.focusedView] ? entry.focusedView : null;
-  const focusOrigin = ROUTES[entry.focusOrigin] ? entry.focusOrigin : null;
+  const resolved = navigationHelpers.normalizeEntry(entry, isValidView, "home");
+  const { view, focusedView, focusOrigin } = resolved;
   const apply = () => {
     state.view = view;
     state.focusedView = focusedView;
     state.focusOrigin = focusOrigin;
-    state.focusDepth = Math.max(0, Number(entry.focusDepth) || 0);
+    state.focusDepth = resolved.focusDepth;
     loadView(view);
   };
   window.clearTimeout(navigationRestoreTimer);
@@ -72,18 +69,14 @@ function restoreNavigationEntry(entry) {
   } else apply();
 }
 function handleWorkbenchPopState(event) {
-  const entry = event.state;
-  if (!entry || entry[NAVIGATION_STATE_KEY] !== 1) {
-    const guard = navigationEntry(state.view, state.focusedView, state.focusOrigin, { guard: true });
-    window.history.pushState(guard, "", window.location.href);
-    restoreNavigationEntry(guard);
-    return;
-  }
-  restoreNavigationEntry(entry);
-  if (entry.boundary) {
+  const current = navigationEntry(state.view, state.focusedView, state.focusOrigin, { focusDepth: state.focusDepth });
+  const transition = navigationHelpers.planPopState(event.state, current, isValidView, "home");
+  if (transition.push) window.history.pushState(transition.push, "", window.location.href);
+  restoreNavigationEntry(transition.restore);
+  if (transition.boundary) {
     window.setTimeout(() => {
       if (window.history.state?.[NAVIGATION_STATE_KEY] === 1 && window.history.state.boundary) {
-        window.history.pushState(navigationEntry(entry.view, entry.focusedView, entry.focusOrigin, { guard: true }), "", window.location.href);
+        window.history.pushState(navigationHelpers.boundaryGuard(transition.restore, isValidView, "home"), "", window.location.href);
       }
     }, 0);
   }
@@ -122,10 +115,11 @@ async function startApp() {
   const result = await api("/auth/me"); state.user = result.user;
   const savedNavigation = window.history.state;
   if (savedNavigation?.[NAVIGATION_STATE_KEY] === 1) {
-    state.view = ROUTES[savedNavigation.view] ? savedNavigation.view : "home";
-    state.focusedView = ROUTES[savedNavigation.focusedView] ? savedNavigation.focusedView : null;
-    state.focusOrigin = ROUTES[savedNavigation.focusOrigin] ? savedNavigation.focusOrigin : null;
-    state.focusDepth = Math.max(0, Number(savedNavigation.focusDepth) || 0);
+    const resolved = navigationHelpers.normalizeEntry(savedNavigation, isValidView, "home");
+    state.view = resolved.view;
+    state.focusedView = resolved.focusedView;
+    state.focusOrigin = resolved.focusOrigin;
+    state.focusDepth = resolved.focusDepth;
   }
   state.people = await api("/people");
   document.querySelector(".app-shell").hidden = false; document.getElementById("authScreen")?.remove();
@@ -319,7 +313,7 @@ async function openModule(view) {
 function closeModule() {
   if (!state.focusedView) return;
   if (window.history.state?.[NAVIGATION_STATE_KEY] === 1) {
-    const depth = Math.max(1, Number(window.history.state.focusDepth) || state.focusDepth || 1);
+    const depth = navigationHelpers.historySteps(window.history.state, state.focusDepth);
     window.history.go(-depth);
     return;
   }
