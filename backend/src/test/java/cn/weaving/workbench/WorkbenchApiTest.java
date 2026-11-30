@@ -22,7 +22,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
-@SpringBootTest(properties = "workbench.reminders.scan-interval-ms=3600000")
+@SpringBootTest(properties = {
+    "workbench.reminders.scan-interval-ms=3600000",
+    "spring.datasource.url=jdbc:h2:mem:workbench;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+    "spring.datasource.username=sa",
+    "spring.datasource.password=",
+    "spring.datasource.driver-class-name=org.h2.Driver"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class WorkbenchApiTest {
@@ -32,6 +38,7 @@ class WorkbenchApiTest {
     @Test
     void publicShellAndGlassStylesLoadBeforeLogin() throws Exception {
         mvc.perform(get("/index.html")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("glass.css")));
+        mvc.perform(get("/navigation.js")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("initializeHistory")));
         mvc.perform(get("/glass.css")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString(".module-dock")));
     }
 
