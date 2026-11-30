@@ -361,6 +361,10 @@ function openCommandPalette() {
 async function selectCommandResult(index) {
   const result = state.commandResults[index]; if (!result) return;
   document.getElementById("commandPalette").close();
+  if (result.type === "module" && EXTERNAL_MODULES[result.view]?.url) {
+    window.open(EXTERNAL_MODULES[result.view].url, "_blank", "noopener,noreferrer");
+    return;
+  }
   state.filters[result.view] = "all";
   state.queries[result.view] = result.type === "record" ? String(result.label) : "";
   await openModule(result.view);
@@ -411,7 +415,7 @@ async function openNotifications() {
 async function action(button) {
   const name = button.dataset.action; const view = button.dataset.view || state.view; const endpoint = ROUTES[view]?.api;
   try {
-    if (name === "dock-select") { if (state.focusedView && state.view === view) closeModule(); else await openModule(view); }
+    if (name === "dock-select") { if (EXTERNAL_MODULES[view]?.url) { window.open(EXTERNAL_MODULES[view].url, "_blank", "noopener,noreferrer"); return; } if (state.focusedView && state.view === view) closeModule(); else await openModule(view); }
     else if (name === "open-module") await openModule(view);
     else if (name === "close-module") closeModule();
     else if (name === "command-result") await selectCommandResult(Number(button.dataset.index));

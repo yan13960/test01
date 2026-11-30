@@ -39,4 +39,6 @@ test("all external system routes have an explicit not-configured landing state",
   for (const view of ["erp", "mes"]) assert.match(externalModules[view]?.description || "", /尚未配置。/);
   assert.match(source, /访问地址待配置/);
   assert.match(source, /target=\"_blank\"/);
+  assert.match(source, /EXTERNAL_MODULES\[view\]\?\.url[\s\S]*window\.open/);
+  assert.match(source, /result\.type === \"module\"[\s\S]*window\.open/);
 });
