@@ -26,6 +26,27 @@ mvn -pl backend spring-boot:run
 
 首次访问会引导创建首位系统管理员。其他账号由管理员在“系统设置”创建。默认本地 Cookie 不启用 Secure；生产部署必须在 HTTPS 反向代理后设置 `COOKIE_SECURE=true`。
 
+## 整机自测脚本
+
+`scripts/server_selftest.sh` 用 Git Bash 运行，一次完成环境健康检查、限时硬件压力测试和业务端到端验证，并在 `reports/` 生成 Markdown 报告与日志：
+
+```bash
+bash scripts/server_selftest.sh               # 全量，压力测试默认 10 秒
+bash scripts/server_selftest.sh --duration 5  # 缩短压力时长（3~120 秒）
+bash scripts/server_selftest.sh --quick       # 跳过压力测试，只做检查
+bash scripts/server_selftest.sh --no-e2e      # 跳过 npm test
+```
+
+检查项包括：系统信息、CPU/内存/磁盘占用、显卡数量（交互输入或用 `--gpus N` 指定）、PostgreSQL/Redis/ClamAV 服务、5432/6379/3310/3000 端口、Docker 引擎与容器健康、外网连通性、`/api/v1/health` 和 `npm test`。压力测试为限时、非破坏性负载（CPU 最多 4 进程、内存不超过 1 GB、256 MB 临时磁盘文件），不会停止服务或写入业务数据。
+
+### U 盘启动版
+
+`usb/` 目录可整目录拷到 U 盘根目录：开机登录后自动运行 `start_selftest.bat`，提示输入显卡数量即开始全量测试，报告写到 U 盘 `reports/`。首次使用需在服务器上以登录用户身份运行一次 `install_autostart.bat`；无人值守还需开启 Windows 自动登录。详见 `usb/README.txt`。现代 Windows 不会自动执行 `autorun.inf`，因此实际触发点是「启动」文件夹快捷方式。
+
+### Linux 服务器 U 盘版
+
+`usb_linux/` 目录整目录拷到 U 盘根目录即可。仅在服务器上装一次触发机制（有图形界面就双击「一键安装.desktop」，无界面就执行 `sudo bash install.sh`；Linux 不允许 U 盘程序自执行，这一次无法由 U 盘自己完成），之后每次插 U 盘还会自动校验并自愈触发文件，**开机或热插拔 U 盘会自动弹出输入界面，只需输入显卡数量一个数字，停 1 秒即自动开始全量测试，跑完窗口自动关闭**——无需登录、无需桌面、无需敲任何命令，除了这个数字没有任何按键。若想连数字都不输，把 `gpu_count.txt` 改成实际显卡数（默认 0 表示开机询问）。输入界面自带 VT 切换：有 `openvt` 就开独立终端，没有则以 root 切到空闲 `/dev/ttyN`。报告写在 U 盘 `reports/`。需要检查的服务/端口/接口分别在 `services.txt`、`ports.txt`、`endpoints.txt` 中配置；详见 `usb_linux/README.txt`。显卡方面除数量校验外，还会读取型号/显存/驱动/CUDA/温度/功耗/PCIe、ECC、NVLink 与 Xid，并在有 `gpu_burn` 或 PyTorch(CUDA) 时做限时压测（`--no-gpu-stress` 可关闭）。若连那一次安装都不想做，可用 `usb_repair/usb-repair.img` 做成引导修复 U 盘：服务器从它启动一次即自动把触发器写入硬盘，详见 `usb_repair/README.txt`。
+
 ## Docker Compose 部署
 
 1. 将 `.env.example` 复制为 `.env`，设置强随机 `POSTGRES_PASSWORD`。
